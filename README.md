@@ -8,10 +8,11 @@ Project folder: `CV Services`. Ready-to-use sales kit for selling Canadian CV se
 
 ## What is inside
 
-Two parts:
+Three parts:
 
 - **`website/`** — public landing page (DaisyUI 5 + Tailwind CSS 4, 5 language modes, local fonts Comfortaa + VIP Rawy). See `website/README.md`.
 - **Root Streamlit app** — internal toolkit with business plan, CV, ads and WhatsApp scripts.
+- **`portal/`** — customer portal (Streamlit + SQLite, Docker on port 8081): public order form, client follow-up with credentials, admin back office. See [Customer portal](#customer-portal-portal).
 
 | Tab | Content |
 |---|---|
@@ -23,6 +24,36 @@ Two parts:
 | 5 · My answers | Your 3 answers (page name, all Morocco, 100 DH budget, payment methods, screenshot proof) + what is still needed |
 
 Every text block has a copy button (top-right of the box) and a download button.
+
+## Customer portal (`portal/`)
+
+Streamlit web app for customers. Same look as the website: maple colors, Comfortaa + VIP Rawy local fonts, logo, Arabic (MSA) / French / English for the client side.
+
+- URL (Docker): `http://127.0.0.1:8081`
+- Two phases:
+  1. **Public phase (no credentials):** packs, order form, order reference, payment methods, WhatsApp proof button.
+  2. **Client phase (credentials):** follow-up only — order status and history, messages, downloads of documents published by the admin, password change.
+- **Admin (only you):** orders and status, payment record, create client credentials after payment (username + password, send on WhatsApp), write the CV ATS / cover letter / recommendation letter and export `.docx`, publish documents to the client, reply to messages, change the admin password. CV and letters are written and filled only by the admin.
+- **Database:** object `db` (`portal/db.py`, class `Database`, SQLite). Local file `portal/data/cv_services.db`; Docker volume `portal_data`.
+
+Run with Docker:
+
+```bash
+cd "CV Services/portal"
+cp .env.example .env          # set ADMIN_USERNAME and ADMIN_PASSWORD
+PORTAL_URL=http://127.0.0.1:8081 docker compose up -d --build
+```
+
+- Container: `canada-cv-maroc-portal` · image `canada-cv-maroc-portal:1.5.0` · port 8081 → 8501.
+- Admin account is created on first start from `ADMIN_USERNAME` / `ADMIN_PASSWORD` (defaults `admin` / `admin123`). Change the password in the admin panel before you publish; the panel shows a warning while the default password is active.
+- Edit `portal/config.py` when you have real values: `WHATSAPP_DIGITS` (needs 9 digits after 212), `PAYMENT_METHODS` (RIB / Cash Plus / WafaCash / Orange Money), `PORTAL_URL` (public address used in WhatsApp messages).
+- Local run without Docker:
+
+  ```bash
+  cd "CV Services/portal"
+  python -m pip install -r requirements.txt
+  python -m streamlit run app.py
+  ```
 
 ## Run locally
 
@@ -39,6 +70,8 @@ Tested with Python 3.14 and Streamlit 1.57.0. No secrets or API keys are needed.
 1. Push this repo to GitHub (already at `https://github.com/kouljihate/canada-cv-maroc`).
 2. Go to share.streamlit.io → **New app** → choose `kouljihate/canada-cv-maroc`, branch `main`, main file `app.py`.
 3. Click **Deploy**. No secrets to add.
+
+Note: this deploys the internal toolkit only. The customer portal (`portal/app.py`) stores data in a SQLite file, so run it with Docker or on a server that keeps its disk (Streamlit Community Cloud storage is temporary).
 
 ## Project structure
 
@@ -61,6 +94,20 @@ CV Services/
         ├── style/    # input.css (source) + output.css (built)
         ├── img/      # logo.svg, favicon.svg, hero.svg
         └── js/       # i18n.js (FR/AR texts) + app.js (language switcher)
+portal/               # Customer portal (Streamlit + SQLite)
+├── app.py            # public order form + client area + admin back office
+├── config.py         # packs, prices, payment methods, statuses, WhatsApp
+├── db.py             # database object `db` (class Database, SQLite)
+├── docgen.py         # French ATS CV / cover letter / recommendation letter (.docx)
+├── i18n.py           # client texts in FR / AR / EN
+├── theme.py          # maple theme + local fonts
+├── .streamlit/config.toml
+├── Dockerfile        # python:3.12-slim image
+├── docker-compose.yml  # docker compose up -d --build -> http://127.0.0.1:8081
+├── .env.example      # ADMIN_USERNAME, ADMIN_PASSWORD, PORTAL_URL
+├── requirements.txt
+├── static/           # fonts + logo
+└── data/             # local SQLite file (not in git)
 ```
 
 ## Versioning and auto-push workflow

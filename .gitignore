@@ -10,3 +10,6 @@ Thumbs.db
 
 # Website
 website/node_modules/
+
+# Portal (local database)
+portal/data/

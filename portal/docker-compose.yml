@@ -1,0 +1,21 @@
+services:
+  portal:
+    build:
+      context: .
+      dockerfile: Dockerfile
+    image: canada-cv-maroc-portal:1.5.0
+    container_name: canada-cv-maroc-portal
+    ports:
+      - "8081:8501"
+    environment:
+      ADMIN_USERNAME: ${ADMIN_USERNAME:-admin}
+      ADMIN_PASSWORD: ${ADMIN_PASSWORD:-admin123}
+      PORTAL_URL: ${PORTAL_URL:-http://127.0.0.1:8081}
+      CV_DB_PATH: /app/data/cv_services.db
+      TZ: Africa/Casablanca
+    volumes:
+      - portal_data:/app/data
+    restart: unless-stopped
+
+volumes:
+  portal_data:

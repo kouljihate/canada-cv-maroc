@@ -3,6 +3,20 @@
 All notable changes to this project are documented here.
 Format based on Keep a Changelog. Versioning follows SemVer.
 
+## [1.5.0] — 2026-12-21
+
+### Added
+
+- Customer portal in `portal/` (Streamlit) with two phases:
+  - Public phase (no credentials): packs, order form, order reference, payment methods and WhatsApp proof button.
+  - Client phase (credentials): follow-up only — order status and history, document downloads (when the admin publishes them), messages, password change.
+- Admin back office: orders list and status updates, payment record, client credentials (auto username + password, password reset with WhatsApp message), CV ATS / cover letter / recommendation letter editor with `.docx` export and publish toggle, message replies, admin password change.
+- Database object `db` (class `Database`, SQLite) in `portal/db.py`: orders, customers, documents, messages, status history. Local file `portal/data/cv_services.db`; Docker volume `portal_data`.
+- `portal/docgen.py`: French ATS CV, cover letter, recommendation letter → `.docx` (python-docx, Calibri, one column, no photo) + text preview.
+- Same identity as the website: maple colors, Comfortaa + VIP Rawy local fonts, logo. Client area in French, Arabic (MSA), English.
+- Docker: `portal/Dockerfile` (python:3.12-slim, health check), `portal/docker-compose.yml` (port 8081 → 8501, volume, admin env vars), `portal/.env.example`.
+- README section for the portal.
+
 ## [1.4.0] — 2026-12-21
 
 ### Changed
