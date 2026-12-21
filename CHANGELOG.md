@@ -3,6 +3,26 @@
 All notable changes to this project are documented here.
 Format based on Keep a Changelog. Versioning follows SemVer.
 
+## [1.1.0] — 2026-12-21
+
+### Added
+
+- Profile block at the top of `content.py`: `BRAND_NAME`, `WHATSAPP_NUMBER`, `WHATSAPP_LINK`, `TARGET_AREA`, `ADS_BUDGET`, `PAYMENT_METHODS`. Edit one line and the whole app changes.
+- New tab `5 · My answers`: your 3 answers plus the list of what is still needed.
+- New business plan section 5: proof plan with real screenshots (CV, WhatsApp thank-you messages, receipts).
+- Payment message now shows 5 methods: CIH Bank, Attijari, Cash Plus, WafaCash, Orange Money.
+- Sidebar shows the WhatsApp number, the link, the target and the ads budget.
+- Warning shown when the WhatsApp number is incomplete.
+
+### Changed
+
+- Working page name set to « Canada CV Maroc » (no page created yet).
+- Target changed from 6 cities to all Morocco.
+- Ads budget changed from 1 500–3 000 DH to 100 DH in month 1; unit economics and the 30-day plan recalculated (1 Gold sale covers the ads budget).
+- Scam objection rewritten: no fake client numbers. Show a free CV sample, receipts, screenshot of the work.
+- After-delivery message asks for a video or a screenshot.
+- Ads CTA now uses the real WhatsApp link.
+
 ## [1.0.0] — 2026-12-21
 
 ### Added

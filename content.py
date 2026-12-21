@@ -5,18 +5,52 @@ Rules kept in this file:
 - Client-facing texts (ads, WhatsApp) are in Moroccan Darija.
 - CV and cover letter are in French.
 - Never promise a visa, a work contract or a job.
+
+Personalization (edit these lines only):
+- BRAND_NAME: working page name (no page exists yet).
+- WHATSAPP_NUMBER: your WhatsApp number in international format.
+- PAYMENT_METHODS: your real RIB / Cash Plus / WafaCash / Orange Money details.
 """
 
-VERSION = "1.0.0"
+VERSION = "1.1.0"
+
+# ---------------------------------------------------------------------------
+# 0. PROFILE (edit here to change the whole app)
+# ---------------------------------------------------------------------------
+
+BRAND_NAME = "Canada CV Maroc"
+
+# NOTE: this number has 7 digits after +212. A Moroccan mobile number has
+# 9 digits (e.g. +212 7 12 34 56 78). Add the 2 missing digits here.
+WHATSAPP_NUMBER = "+212 7 996693"
+WHATSAPP_DIGITS = "".join(c for c in WHATSAPP_NUMBER if c.isdigit())
+WHATSAPP_LINK = f"https://wa.me/{WHATSAPP_DIGITS}"
+NUMBER_IS_COMPLETE = len(WHATSAPP_DIGITS) == 12  # 212 + 9 digits
+
+TARGET_AREA = "All Morocco — 18–35, men and women"
+ADS_BUDGET = "100 DH in month 1"
+
+PAYMENT_METHODS = {
+    "CIH Bank": "[RIB CIH — 24 chiffres]",
+    "Attijari": "[RIB ATTIJARI — 24 chiffres]",
+    "Cash Plus": "[الاسم الكامل] — [رقم الهاتف]",
+    "WafaCash": "[الاسم الكامل] — [رقم الهاتف]",
+    "Orange Money": "[رقم Orange Money]",
+}
+
+PAYMENT_LINES = "\n".join(
+    f"• {name}: {value}" for name, value in PAYMENT_METHODS.items()
+)
+PAYMENT_METHODS_SHORT = ", ".join(PAYMENT_METHODS)
 
 # ---------------------------------------------------------------------------
 # 1. BUSINESS PLAN
 # ---------------------------------------------------------------------------
 
-BUSINESS_PLAN = """# Business plan — CV canadien + envoi à 200 entreprises (Maroc → Canada)
+BUSINESS_PLAN = f"""# Business plan — CV canadien + envoi à 200 entreprises (Maroc → Canada)
 
 ## 1. Concept
-[SHOP NAME] aide les Marocains de 18 à 35 ans à présenter leur expérience au marché canadien.
+{BRAND_NAME} aide les Marocains de 18 à 35 ans à présenter leur expérience au marché canadien.
 Service 100 % en ligne, livré en moins de 24 heures :
 1. CV canadien professionnel en français, format ATS (lisible par les logiciels de recrutement).
 2. Lettre de motivation (lettre de présentation) en français.
@@ -26,7 +60,9 @@ Service 100 % en ligne, livré en moins de 24 heures :
 - Promesse claire : « Un CV canadien qui passe les filtres, envoyé à 200+ entreprises. »
 - Ce que nous ne promettons jamais : visa, contrat de travail ou emploi garanti.
 - Phrase officielle : « Nous envoyons votre CV à 200 entreprises et augmentons vos chances. »
-- Cible : hommes et femmes de 18 à 35 ans — Casablanca, Rabat, Fès, Tanger, Agadir, Marrakech.
+- Marque de travail : « {BRAND_NAME} » (page Facebook gratuite à créer, pas encore de boutique).
+- Cible : hommes et femmes de 18 à 35 ans — tout le Maroc, ville et campagne.
+- Paiement partout au Maroc : virement CIH / Attijari, ou agents Cash Plus, WafaCash, Orange Money.
 - Métiers prioritaires : construction, hôtellerie-restauration, conduite, santé (soins infirmiers), métiers généraux.
 
 ## 3. Offre et prix
@@ -36,30 +72,42 @@ Service 100 % en ligne, livré en moins de 24 heures :
 | Gold (best-seller) | 349 DH | CV ATS + Lettre de motivation + envoi à 200+ entreprises |
 | VIP | 599 DH | Gold + suivi personnalisé + retouches 30 jours + préparation entretien |
 
-- Paiement : CIH Bank, Attijari, Cash Plus, Orange Money.
+- Paiement : {PAYMENT_METHODS_SHORT}.
 - Livraison : moins de 24 heures après paiement + formulaire complet.
+- WhatsApp : {WHATSAPP_NUMBER} (adresse du lien : {WHATSAPP_LINK}).
 
 ## 4. Économie de l'unité (cible)
 - Panier moyen visé : 350 DH (majorité de Gold).
 - Coût variable par commande : environ 20 DH (outils, communication) + frais de paiement.
-- Budget pubs Facebook : 1 500 à 3 000 DH le premier mois.
-- Objectif mois 1 : 15 à 25 ventes Gold = 5 235 à 8 725 DH de chiffre d'affaires.
-- Seuil de rentabilité : environ 9 ventes Gold couvrent 3 000 DH de pub + coûts.
+- Budget pubs Facebook : {ADS_BUDGET}. Petit test pour apprendre, pas pour scaler.
+- Le vrai moteur au départ : le gratuit. 1 publication par jour sur votre profil, les groupes Facebook de Marocains, et les vidéos des pubs.
+- 100 DH de pub = environ 5 000 à 8 000 impressions, 80 à 160 clics, 20 à 40 conversations WhatsApp (2,5 à 5 DH par conversation).
+- 20–30 % des conversations donnent une vente = 4 à 12 ventes Gold le premier mois.
+- Objectif mois 1 : 10 à 20 ventes Gold = 3 490 à 6 980 DH de chiffre d'affaires.
+- Seuil de rentabilité : 1 vente Gold (349 DH) couvre déjà les 100 DH de pub + les coûts.
 - Ces chiffres sont des objectifs, pas des garanties.
 
-## 5. Tunnel de vente
-Pub Facebook → clic WhatsApp → message « Canada » → 3 questions (métier, diplôme, années) → offre Gold → réponse aux objections → paiement + reçu → Google Form → livraison < 24 h → message J+1 + demande de vidéo témoignage → offre VIP / parrainage.
+## 5. Preuves (captures d'écran)
+Pas de faux chiffres et pas de faux témoignages. Vous montrez des captures d'écran réelles :
+1. Capture du CV livré (nom et téléphone du client cachés).
+2. Capture du message WhatsApp de remerciement du client (numéro caché, avec son accord).
+3. Capture du reçu de paiement (données personnelles cachées).
+4. Avant / Après : ancien CV barré, nouveau CV ATS.
+Tant que vous n'avez pas de client : montrez l'exemple de CV (Youssef, électricien, Agadir) et une capture de la lettre de motivation.
 
-## 6. Plan de lancement 30 jours (Facebook + WhatsApp)
+## 6. Tunnel de vente
+Pub Facebook → clic WhatsApp → message « Canada » → 3 questions (métier, diplôme, années) → offre Gold → réponse aux objections → paiement + reçu → Google Form → livraison < 24 h → message J+1 + demande de vidéo ou capture → offre VIP / parrainage.
+
+## 7. Plan de lancement 30 jours (Facebook + WhatsApp)
 | Période | Actions | Budget pubs | Objectif / KPI |
 |---|---|---|---|
-| J1–J3 | Page Facebook, WhatsApp Business (catalogue + réponses rapides), 3 CV exemples, Google Form, 5 créatives (1 par métier) | 0 DH | Tout est prêt |
-| J4–J7 | Lancer 5 pubs, 20 DH/jour chacune, 18–35 ans, 6 villes | ~100 DH/jour | CTR > 2 % ; coût par conversation WhatsApp < 25 DH |
-| J8–J14 | Couper les pubs faibles, doubler les gagnantes, 2 variantes vidéo, 1 vidéo organique/jour | 100–150 DH/jour | 1 à 2 ventes/jour ; 2 témoignages |
-| J15–J21 | Pousser Gold, relancer les « Je vais réfléchir », parrainage (50 DH pour les deux) | 150 DH/jour | 20–30 % des conversations → vente |
-| J22–J30 | Scaler les 2 meilleures pubs, 5 vidéos témoignages, offre VIP aux anciens clients | 150–200 DH/jour | 15 à 25 ventes Gold ; 5 vidéos |
+| J1–J3 | Page Facebook « {BRAND_NAME} » (gratuite), WhatsApp Business (catalogue + réponses rapides), 3 exemples de CV, Google Form, 5 créatives (1 par métier) | 0 DH | Tout est prêt |
+| J4–J8 | Test : 2 pubs × 10 DH/jour × 5 jours. 18–35 ans, tout le Maroc, fil Facebook uniquement. + 1 publication gratuite par jour | 100 DH au total | CTR > 1,5 % ; coût par conversation WhatsApp < 5 DH |
+| J9–J14 | Couper la pub faible, mettre 10 DH/jour sur la gagnante, payés avec les premières ventes. 1 vidéo gratuite par jour + répondre à tous les commentaires | 10 DH/jour (sur le chiffre d'affaires) | 3 à 6 ventes ; 2 captures d'écran |
+| J15–J21 | Pousser Gold, relancer les « Je vais réfléchir », parrainage : 50 DH pour les deux après livraison | 15–20 DH/jour | 20–30 % des conversations → vente |
+| J22–J30 | Scaler les 2 meilleures pubs, poster les captures et vidéos, offre VIP aux anciens clients | 20–30 DH/jour | 10 à 20 ventes Gold sur le mois |
 
-## 7. Règles de conformité (à ne jamais casser)
+## 8. Règles de conformité (à ne jamais casser)
 - Jamais : « visa garanti », « contrat garanti », « emploi garanti ».
 - Toujours : « Nous envoyons votre CV à 200 entreprises et augmentons vos chances. »
 - CV : pas de photo, pas de date de naissance, pas de situation familiale, format simple ATS.
@@ -290,7 +338,7 @@ WHATSAPP = [
     {
         "title": "1 · Welcome message",
         "when": "When the client sends: « Canada », « Salam », or « CV »",
-        "text": """سلام [الاسم]! مرحبا بيك فـ [اسم الصفحة] 👋
+        "text": f"""سلام [الاسم]! مرحبا بيك فـ {BRAND_NAME} 👋
 باش نوجهك للعرض المناسب، جاوبني على 3 أسئلة:
 1) شنو هي الصنعة أو الوظيفة لي باغي؟
 2) واش عندك ديبلوم؟ (شنو هو؟)
@@ -323,9 +371,11 @@ Gold هو الأنسب للأغلبية: CV كامل + 200 شركة. ما كنا
         "title": "3c · Objection — « Is this a scam? » (نصب/سكام؟)",
         "when": "Client says: « واش هادشي نصب؟ » / « كيفاش نثق فيك؟ »",
         "text": """نفهمك، الاحتياط واجب.
-حنا [اسم الصفحة]، وخدمنا مع [عدد] زبون، وآراء الناس موجودة فالصفحة.
-الخلاص كيكون عبر CIH / Attijari / Cash Plus / Orange Money، والتوصيل فأقل من 24 ساعة.
-إلا بغيتي، نصيفط ليك مثال CV قبل ما تخلص.""",
+حنا {BRAND_NAME}، الصفحة جديدة، ولهذا ما كنعطيوكش أرقام مزيفة.
+1) كنصيفط ليك مثال CV كندي حقيقي مجاناً قبل ما تخلص.
+2) الخلاص عبر CIH / Attijari / Cash Plus / WafaCash / Orange Money، وكل عملية عندها ريسيت.
+3) من بعد الخلاص كنصيفط ليك تصويرة من الخدمة، والتوصيل فأقل من 24 ساعة.
+وإلا بغيتي، تواصل معايا فواتساب فيديو دقيقة باش تشوف الشغل بعينيك.""",
     },
     {
         "title": "3d · Objection — « I'll think about it » (غادي نفكر)",
@@ -339,11 +389,8 @@ Gold هو الأنسب للأغلبية: CV كامل + 200 شركة. ما كنا
     {
         "title": "4 · Payment message",
         "when": "Client agrees to buy (Gold or VIP)",
-        "text": """مزيان! باش نبداو، اختار طريقة الخلاص:
-• CIH Bank: [RIB HERE]
-• Attijari: [RIB HERE]
-• Cash Plus: [الاسم الكامل] — [رقم الهاتف] أو [RIB HERE]
-• Orange Money: [رقم الهاتف]
+        "text": f"""مزيان! باش نبداو، اختار طريقة الخلاص:
+{PAYMENT_LINES}
 من بعد الخلاص، صيفط تصويرة الريسيت هنا.
 وعمر هاد الفورم: [LINK HERE]
 الخدمة كتوصلك فأقل من 24 ساعة بعد ما نوصلنا الخلاص + الفورم.""",
@@ -361,18 +408,34 @@ Gold هو الأنسب للأغلبية: CV كامل + 200 شركة. ما كنا
         "when": "When you send the CV + Lettre, about 24 h later",
         "text": """سلام [الاسم]! هاك CV الكندي + Lettre de motivation، تأكد من المعلومات.
 الـ CV ديالك تصيفط لأكثر من 200 شركة، إن شاء الله تسمع خبار مزيانة.
-باش تعاون ناس آخرين: واش تقدر تصيفط فيديو قصير (10-15 ثانية) كتشكر فينا؟
+باش تعاون ناس آخرين: واش تقدر تصيفط فيديو قصير (10-15 ثانية) ولا تصويرة من الرسالة كتشكر فينا؟ (نخبيو رقمك)
 وكتاخد هدية مجانية: تعديل إضافي للـ CV أو Lettre جديدة.
-صيفط الفيديو هنا 🙏""",
+صيفط الفيديو ولا التصويرة هنا 🙏""",
     },
 ]
 
 # ---------------------------------------------------------------------------
-# 5. THREE QUESTIONS
+# 5. ANSWERS + WHAT IS STILL NEEDED
 # ---------------------------------------------------------------------------
 
-THREE_QUESTIONS = [
-    "What is your page/shop name and WhatsApp number, and do you target all Morocco or only the 6 cities (Casablanca, Rabat, Fès, Tanger, Agadir, Marrakech)?",
-    "What real proof can we show? (Number of CVs delivered, number of clients, video or screenshot testimonials).",
-    "What is your monthly Facebook Ads budget in DH, and do you want your real RIB / Cash Plus / Orange Money details in the messages, or keep the placeholders?",
+ANSWERS = [
+    {
+        "q": "Page/shop name, WhatsApp number, target area",
+        "a": f"No page yet → free working page name « {BRAND_NAME} ». Target: {TARGET_AREA}. WhatsApp: {WHATSAPP_NUMBER}.",
+    },
+    {
+        "q": "Real proof",
+        "a": "Screenshots. Show real captures: delivered CV (name hidden), WhatsApp thank-you messages (number hidden, with client agreement), payment receipts (data hidden), before/after CV. No fake numbers, no fake testimonials. Until the first client: show the Youssef CV example + the cover letter.",
+    },
+    {
+        "q": "Facebook Ads budget + payment methods",
+        "a": f"{ADS_BUDGET}. Payment: {PAYMENT_METHODS_SHORT}. Bank RIB, Cash Plus and WafaCash phone details and the Orange Money number stay as visible placeholders.",
+    },
+]
+
+REMAINING = [
+    f"WhatsApp number: « {WHATSAPP_NUMBER} » has 7 digits after +212. A Moroccan mobile number has 9 digits (for example +212 7 12 34 56 78). Send the 2 missing digits.",
+    "Real payment details, to replace in content.py → PAYMENT_METHODS: CIH RIB, Attijari RIB, Cash Plus (name + phone), WafaCash (name + phone), Orange Money number.",
+    "Google Form link, to replace [LINK HERE] in the WhatsApp scripts.",
+    "Screenshots of your first deliveries, to post on the Facebook page as proof.",
 ]

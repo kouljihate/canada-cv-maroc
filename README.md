@@ -15,7 +15,7 @@ Ready-to-use sales kit for selling Canadian CV services in Morocco via Facebook 
 | 2 · CV template + example | Fillable FR CV template, filled example (Construction Electrician, Agadir, OFPPT 2021), 15-line cover letter, ATS rules, CV generator |
 | 3 · Facebook ads (5) | Construction, Hospitality, Driving, Nursing, General trades: hook, Darija ad text, CTA, visual idea + 5 headlines |
 | 4 · WhatsApp automation | 9 paste-ready Darija messages: welcome, offer, 4 objections, payment, after payment, after delivery |
-| 5 · 3 questions | The 3 questions needed to personalize everything |
+| 5 · My answers | Your 3 answers (page name, all Morocco, 100 DH budget, payment methods, screenshot proof) + what is still needed |
 
 Every text block has a copy button (top-right of the box) and a download button.
 
@@ -76,12 +76,31 @@ canada-cv-maroc/
 2. CV: no photo, no date of birth, no marital status; simple ATS format (1 page, no columns/tables, .docx or text PDF).
 3. Client-facing texts in Darija; CV and cover letter in French.
 4. No generic words ("hardworking", "travailleur acharné"). Use strong, measurable, Canada-specific keywords with numbers.
-5. Replace placeholders before sending: `[RIB HERE]`, `[LINK HERE]`, `[الاسم]`, `[اسم الصفحة]`, `[عدد]`, `wa.me/[YOUR NUMBER]`.
+5. Replace placeholders before sending: `[RIB CIH]`, `[RIB ATTIJARI]`, `[الاسم الكامل] — [رقم الهاتف]` (Cash Plus / WafaCash), `[رقم Orange Money]`, `[LINK HERE]`, `[الاسم]`.
+
+## Personalization (v1.1.0)
+
+Everything is set for:
+
+- Working page name: **Canada CV Maroc** (Facebook Page not created yet)
+- Target: **all Morocco**, 18–35
+- Facebook Ads budget: **100 DH in month 1**
+- Payment: **CIH Bank, Attijari, Cash Plus, WafaCash, Orange Money**
+- Proof: **real screenshots only** (CV, WhatsApp thank-you messages, receipts). No fake numbers.
+
+To change anything, edit the `0. PROFILE` block at the top of `content.py`:
+
+```python
+BRAND_NAME = "Canada CV Maroc"
+WHATSAPP_NUMBER = "+212 7 996693"   # needs 9 digits after +212
+TARGET_AREA = "All Morocco — 18–35, men and women"
+ADS_BUDGET = "100 DH in month 1"
+PAYMENT_METHODS = {"CIH Bank": ..., "Attijari": ..., "Cash Plus": ..., "WafaCash": ..., "Orange Money": ...}
+```
 
 ## Current placeholders to personalize
 
-- Page/shop name and WhatsApp number
-- Real RIB / Cash Plus / Orange Money details
-- Google Form link
-- Real proof: number of clients, video/screenshot testimonials
-- Monthly Facebook Ads budget (DH)
+- WhatsApp number: `+212 7 996693` has 7 digits after +212. A Moroccan mobile number has 9. Add the 2 missing digits.
+- Real payment details: CIH RIB, Attijari RIB, Cash Plus (name + phone), WafaCash (name + phone), Orange Money number
+- Google Form link (`[LINK HERE]`)
+- Screenshots of your first deliveries (proof on the page)

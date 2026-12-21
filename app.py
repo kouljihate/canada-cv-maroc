@@ -114,20 +114,35 @@ PAGES = [
     "2 · CV template + example",
     "3 · Facebook ads (5)",
     "4 · WhatsApp automation",
-    "5 · 3 questions",
+    "5 · My answers",
 ]
 
 with st.sidebar:
-    st.title("🍁 Canada CV Maroc")
+    st.title(f"🍁 {content.BRAND_NAME}")
     st.caption(f"Toolkit v{VERSION} · FR / Darija")
     page = st.radio("Navigation", PAGES, label_visibility="collapsed")
     st.divider()
+    st.markdown(
+        f"**WhatsApp:** {content.WHATSAPP_NUMBER}  \n"
+        f"**Link:** {content.WHATSAPP_LINK}  \n"
+        f"**Target:** {content.TARGET_AREA}  \n"
+        f"**Ads budget:** {content.ADS_BUDGET}"
+    )
+    if not content.NUMBER_IS_COMPLETE:
+        st.error(
+            "The WhatsApp number is missing 2 digits. "
+            "Fix WHATSAPP_NUMBER in content.py.",
+            icon="🚨",
+        )
     st.warning(
         "Never promise a visa, a work contract or a job. Say: "
         "« We send your CV to 200 companies and increase your chances. »",
         icon="⚠️",
     )
-    st.caption("Placeholders: [RIB HERE], [LINK HERE], [الاسم], [اسم الصفحة].")
+    st.caption(
+        "Placeholders: [RIB CIH], [RIB ATTIJARI], [رقم الهاتف], "
+        "[رقم Orange Money], [LINK HERE], [الاسم]."
+    )
 
 # ---------------------------------------------------------------------------
 # Overview
@@ -144,23 +159,33 @@ if page == PAGES[0]:
     c1.metric("Basic", "149 DH")
     c2.metric("Gold — best-seller", "349 DH")
     c3.metric("VIP", "599 DH")
-    c4.metric("Delivery", "< 24 h")
+    c4.metric("Ads budget — month 1", content.ADS_BUDGET)
 
     st.subheader("The offer")
     st.markdown(
-        """
+        f"""
 | Pack | Price | What the client gets |
 |---|---|---|
 | **Basic** | 149 DH | Canadian ATS CV in French (1 page) |
 | **Gold** ⭐ | 349 DH | CV + Lettre de motivation + CV sent to 200+ Canadian companies |
 | **VIP** | 599 DH | Gold + personal follow-up + 30-day edits + interview tips |
 
-- **Payment:** CIH Bank, Attijari, Cash Plus, Orange Money
-- **Target:** Moroccans 18–35 (men and women) — Casablanca, Rabat, Fès, Tanger, Agadir, Marrakech
+- **Working page name:** {content.BRAND_NAME} (Facebook Page not created yet)
+- **WhatsApp:** {content.WHATSAPP_NUMBER} → {content.WHATSAPP_LINK}
+- **Payment:** {content.PAYMENT_METHODS_SHORT}
+- **Target:** {content.TARGET_AREA}
+- **Proof:** real screenshots only (CV, WhatsApp thank-you messages, receipts). No fake numbers.
 - **Jobs:** construction, hospitality, driving, nursing, general trades
 - **Language rule:** client texts = Darija · CV + letter = French · no photo, no date of birth, no marital status
 """
     )
+    if not content.NUMBER_IS_COMPLETE:
+        st.error(
+            f"« {content.WHATSAPP_NUMBER} » has 7 digits after +212. "
+            "A Moroccan mobile number has 9. Add the 2 missing digits in "
+            "content.py → WHATSAPP_NUMBER before you run ads.",
+            icon="🚨",
+        )
 
     st.subheader("Compliance line — use it everywhere")
     st.success(
@@ -352,7 +377,10 @@ elif page == PAGES[3]:
             st.markdown("**Ad text — Darija**")
             rtl_code(ad["text"], f"ad_text_{i}")
 
-            st.markdown("**CTA:** Send **\"Canada\"** on WhatsApp → `wa.me/[YOUR NUMBER]`")
+            st.markdown(
+                "**CTA:** Send **\"Canada\"** on WhatsApp → "
+                f"{content.WHATSAPP_NUMBER} (`{content.WHATSAPP_LINK}`)"
+            )
             st.markdown(f"**Image / video idea:** {ad['visual']}")
             st.markdown("**Suggested headline**")
             rtl_md(ad["headline"], f"ad_headline_{i}")
@@ -361,7 +389,7 @@ elif page == PAGES[3]:
             f"AD {i + 1} — {ad['vertical']}\n"
             f"Hook: {ad['hook']}\n\n"
             f"{ad['text']}\n\n"
-            f"CTA: Send 'Canada' on WhatsApp\n"
+            f"CTA: Send 'Canada' on WhatsApp {content.WHATSAPP_NUMBER} ({content.WHATSAPP_LINK})\n"
             f"Visual: {ad['visual']}\n"
             f"Headline: {ad['headline']}"
         )
@@ -387,9 +415,10 @@ elif page == PAGES[4]:
     st.title("4 · WhatsApp Business automation (Darija)")
     st.caption("Short, human, ready to paste. Replace the [PLACEHOLDERS] before you send.")
     st.info(
-        "[الاسم] = client name · [اسم الصفحة] = your page name · "
-        "[RIB HERE] = your bank RIB · [LINK HERE] = your Google Form link · "
-        "[عدد] = number of clients."
+        "[الاسم] = client name · [RIB CIH] / [RIB ATTIJARI] = your bank RIBs · "
+        "[رقم الهاتف] = your Cash Plus / WafaCash phone · "
+        "[رقم Orange Money] = your Orange Money number · "
+        "[LINK HERE] = your Google Form link."
     )
 
     all_wa = []
@@ -412,9 +441,15 @@ elif page == PAGES[4]:
 # ---------------------------------------------------------------------------
 
 else:
-    st.title("5 · 3 questions to personalize everything")
-    st.caption("Answer these 3 questions and I will update the app, the ads and the scripts.")
-    for i, q in enumerate(content.THREE_QUESTIONS, 1):
-        st.markdown(f"**{i}.** {q}")
+    st.title("5 · My answers — personalization applied")
+    st.caption("Your 3 answers are now inside the app, the ads and the scripts.")
+    for i, item in enumerate(content.ANSWERS, 1):
+        with st.container(border=True):
+            st.markdown(f"**{i}. {item['q']}**")
+            st.markdown(item["a"])
+
+    st.subheader("Still needed before you run the ads")
+    for item in content.REMAINING:
+        st.markdown(f"- {item}")
     st.divider()
     st.caption(f"Toolkit v{VERSION}")
