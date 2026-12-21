@@ -3,6 +3,14 @@
 All notable changes to this project are documented here.
 Format based on Keep a Changelog. Versioning follows SemVer.
 
+## [1.8.0] — 2026-12-21
+
+### Changed
+
+- Docker images rebuilt and containers relaunched: website `canada-cv-maroc-website:1.8.0` (port 8080) and portal `canada-cv-maroc-portal:1.8.0` (port 8081).
+- One version number for the whole project: `VERSION`, `content.py`, `portal/config.py`, `website/package.json` and both `docker-compose.yml` files set to 1.8.0.
+- `index.html` loads `output.css`, `i18n.js` and `app.js` with `?v=1.8.0` to avoid old cached files.
+
 ## [1.7.0] — 2026-12-21
 
 ### Changed
