@@ -106,9 +106,11 @@ h1, h2, h3, h4, h5 { color: #3D332E !important; font-weight: 700 !important; }
 """
 
 AR_CSS = """
+@font-face { font-family: "VIP Rawy AR"; src: url("/app/static/fonts/VIPRawy-Regular.ttf") format("truetype"); font-weight: 400; font-style: normal; font-display: swap; unicode-range: U+0600-06FF, U+0750-077F, U+08A0-08FF, U+200C-200F, U+FB50-FDFF, U+FE70-FEFF; }
+@font-face { font-family: "VIP Rawy AR"; src: url("/app/static/fonts/VIPRawy-Bold.otf") format("opentype"); font-weight: 700; font-style: normal; font-display: swap; unicode-range: U+0600-06FF, U+0750-077F, U+08A0-08FF, U+200C-200F, U+FB50-FDFF, U+FE70-FEFF; }
 .stApp, .stApp *, .stApp h1, .stApp h2, .stApp h3, .stApp h4, .stApp h5,
 .stApp button, .stApp input, .stApp textarea, .stApp [data-baseweb="select"] *,
-[data-baseweb="popover"] * { font-family: "VIP Rawy", "Segoe UI", Tahoma, sans-serif !important; }
+[data-baseweb="popover"] * { font-family: "Comfortaa", "VIP Rawy AR", "Segoe UI", Tahoma, sans-serif !important; }
 .stApp { direction: rtl; }
 .stApp p, .stApp h1, .stApp h2, .stApp h3, .stApp h4, .stApp h5,
 .stApp label, .stApp [data-testid="stMarkdownContainer"] { text-align: right; }

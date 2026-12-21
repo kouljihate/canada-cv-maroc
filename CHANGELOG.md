@@ -3,6 +3,13 @@
 All notable changes to this project are documented here.
 Format based on Keep a Changelog. Versioning follows SemVer.
 
+## [1.6.0] — 2026-12-21
+
+### Changed
+
+- Portal Arabic mode: numbers and Latin characters now show in Comfortaa, while Arabic text stays in VIP Rawy. The Arabic font faces use `unicode-range` for Arabic blocks only, so digits fall back to Comfortaa.
+- Portal image tag bumped to `canada-cv-maroc-portal:1.6.0`.
+
 ## [1.5.0] — 2026-12-21
 
 ### Added
