@@ -54,6 +54,8 @@ canada-cv-maroc/
 └── website/          # Public landing page (DaisyUI, 5 language modes)
     ├── index.html
     ├── package.json
+    ├── Dockerfile      # nginx static image
+    ├── docker-compose.yml  # docker compose up -d --build -> http://127.0.0.1:8080
     └── static/
         ├── fonts/    # Comfortaa (EN/FR) + VIP Rawy (AR)
         ├── style/    # input.css (source) + output.css (built)

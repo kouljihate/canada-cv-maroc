@@ -3,6 +3,13 @@
 All notable changes to this project are documented here.
 Format based on Keep a Changelog. Versioning follows SemVer.
 
+## [1.3.0] — 2026-12-21
+
+### Added
+
+- Docker setup for the website: `website/Dockerfile` (nginx 1.27 alpine, static files only, health check), `website/nginx.conf` (gzip, cache headers, security headers, UTF-8), `website/docker-compose.yml` (port 8080 → 80, restart unless-stopped), `website/.dockerignore`.
+- `website/README.md`: Docker run, stop, logs and rebuild steps.
+
 ## [1.2.0] — 2026-12-21
 
 ### Added

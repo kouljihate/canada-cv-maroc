@@ -25,6 +25,10 @@ website/
 ├── index.html                  # Page markup (English base text + data-i18n keys)
 ├── package.json                # Build scripts (Tailwind CLI + daisyUI)
 ├── package-lock.json
+├── Dockerfile                  # nginx image with the static files
+├── nginx.conf                  # Server config (gzip, cache, headers)
+├── docker-compose.yml          # One service on port 8080
+├── .dockerignore
 ├── README.md
 └── static/
     ├── fonts/                  # Local fonts (no Google Fonts request)
@@ -51,6 +55,29 @@ cd canada-cv-maroc/website
 python -m http.server 8080
 # open http://127.0.0.1:8080
 ```
+
+## Run with Docker (nginx)
+
+```bash
+cd canada-cv-maroc/website
+docker compose up -d --build     # build the image and start it
+# open http://127.0.0.1:8080
+```
+
+| Command | What it does |
+|---|---|
+| `docker compose up -d --build` | Build the image and start the container in the background |
+| `docker compose ps` | Show the container state and the port |
+| `docker compose logs -f` | Show the nginx logs |
+| `docker compose down` | Stop and remove the container |
+| `docker compose restart` | Restart after a rebuild |
+
+- Container name: `canada-cv-maroc-website` · image: `canada-cv-maroc-website:1.3.0`
+- Port: `8080` on your computer → `80` in the container.
+- The image is `nginx:1.27-alpine` and serves only static files. `nginx.conf` adds gzip, 30-day cache on `/static/`, no-cache on `index.html`, and security headers.
+- A health check runs every 30 s (`wget --spider http://127.0.0.1/`).
+- After you change `index.html`, `static/` or `output.css`, run `docker compose up -d --build` again.
+- If port 8080 is busy on your computer, change `"8080:80"` in `docker-compose.yml`.
 
 ## Change the CSS (after editing `input.css` or Tailwind classes)
 
