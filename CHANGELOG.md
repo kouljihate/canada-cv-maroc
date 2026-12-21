@@ -3,6 +3,16 @@
 All notable changes to this project are documented here.
 Format based on Keep a Changelog. Versioning follows SemVer.
 
+## [1.7.0] — 2026-12-21
+
+### Changed
+
+- Website (`website/`) redesigned with a modern look: warm cream background with red and gold glows, fine grid and maple watermark; glass cards with soft shadows; gradient red buttons with a shine on hover; gold call-to-action button; gradient headings and section underline bars; dark footer with a red-gold line.
+- New stylesheet `website/static/style/modern.css` imported by `input.css` and built into `output.css`.
+- Fonts kept everywhere: Comfortaa for Latin text and numbers, VIP Rawy for Arabic text. In Arabic mode, numbers still show in Comfortaa.
+- `index.html` loads `output.css` and the JS files with `?v=1.7.0` to avoid old cached styles.
+- Website image tag bumped to `canada-cv-maroc-website:1.7.0`; `VERSION` and `content.py` bumped to 1.7.0.
+
 ## [1.6.0] — 2026-12-21
 
 ### Changed

@@ -38,6 +38,7 @@ website/
     │   └── VIPRawy-Bold.otf
     ├── style/
     │   ├── input.css           # Source: Tailwind, daisyUI theme "maple", fonts, RTL rules
+    │   ├── modern.css          # Modern look: background glows, glass cards, gradient buttons
     │   └── output.css          # Built file (minified) — this is what the page loads
     ├── img/
     │   ├── logo.svg
@@ -72,7 +73,7 @@ docker compose up -d --build     # build the image and start it
 | `docker compose down` | Stop and remove the container |
 | `docker compose restart` | Restart after a rebuild |
 
-- Container name: `canada-cv-maroc-website` · image: `canada-cv-maroc-website:1.4.0`
+- Container name: `canada-cv-maroc-website` · image: `canada-cv-maroc-website:1.7.0`
 - Port: `8080` on your computer → `80` in the container.
 - The image is `nginx:1.27-alpine` and serves only static files. `nginx.conf` adds gzip, 30-day cache on `/static/`, no-cache on `index.html`, and security headers.
 - A health check runs every 30 s (`wget --spider http://127.0.0.1/`).
