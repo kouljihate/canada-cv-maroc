@@ -3,6 +3,13 @@
 All notable changes to this project are documented here.
 Format based on Keep a Changelog. Versioning follows SemVer.
 
+## [1.8.1] — 2026-12-21
+
+### Changed
+
+- DaisyUI theme fixed: `input.css` now enables the custom `maple` theme (`themes: "maple" --default;`) instead of `light`, so DaisyUI components use the maple red, cream and gold colors.
+- CSS rebuilt and both Docker images rebuilt and relaunched.
+
 ## [1.8.0] — 2026-12-21
 
 ### Changed

@@ -2,7 +2,7 @@
 @import "./modern.css";
 
 @plugin "daisyui" {
-  themes: light;
+  themes: "maple" --default;
 }
 
 /* Custom "maple" theme: Canadian red, warm white, gold accent. */
