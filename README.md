@@ -1,6 +1,6 @@
-# Canada CV Maroc — Streamlit Toolkit
+# CV Services — Canada CV Maroc (Streamlit Toolkit + Website)
 
-Ready-to-use sales kit for selling Canadian CV services in Morocco via Facebook Ads + WhatsApp.
+Project folder: `CV Services`. Ready-to-use sales kit for selling Canadian CV services in Morocco via Facebook Ads + WhatsApp.
 
 - Client-facing texts (ads, WhatsApp) are in **Moroccan Darija**.
 - CV and cover letter are in **Canadian French** (ATS-friendly, no photo, no date of birth, no marital status).
@@ -27,7 +27,7 @@ Every text block has a copy button (top-right of the box) and a download button.
 ## Run locally
 
 ```bash
-cd canada-cv-maroc
+cd "CV Services"
 python -m pip install -r requirements.txt
 python -m streamlit run app.py
 ```
@@ -43,7 +43,7 @@ Tested with Python 3.14 and Streamlit 1.57.0. No secrets or API keys are needed.
 ## Project structure
 
 ```
-canada-cv-maroc/
+CV Services/
 ├── app.py            # Streamlit UI, navigation, CV generator
 ├── content.py        # All copy: business plan, CV, letter, ads, WhatsApp scripts
 ├── VERSION           # App version (shown in the sidebar)

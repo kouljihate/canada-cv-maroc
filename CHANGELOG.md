@@ -3,6 +3,15 @@
 All notable changes to this project are documented here.
 Format based on Keep a Changelog. Versioning follows SemVer.
 
+## [1.4.0] — 2026-12-21
+
+### Changed
+
+- Project moved to its own folder: `D:\Projects\FreeBuff\CV Services` (Streamlit toolkit at the root, website in `website/`). The old `Etsy/canada-cv-maroc` folder is removed.
+- README run commands updated to the new folder path.
+- Docker image tag bumped to `canada-cv-maroc-website:1.4.0`; the container is rebuilt from the new location.
+- Git remote unchanged: `https://github.com/kouljihate/canada-cv-maroc` (history kept).
+
 ## [1.3.0] — 2026-12-21
 
 ### Added

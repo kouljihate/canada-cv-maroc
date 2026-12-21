@@ -3,7 +3,7 @@ services:
     build:
       context: .
       dockerfile: Dockerfile
-    image: canada-cv-maroc-website:1.3.0
+    image: canada-cv-maroc-website:1.4.0
     container_name: canada-cv-maroc-website
     ports:
       - "8080:80"
