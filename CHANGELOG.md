@@ -3,6 +3,17 @@
 All notable changes to this project are documented here.
 Format based on Keep a Changelog. Versioning follows SemVer.
 
+## [1.2.0] — 2026-12-21
+
+### Added
+
+- Modern static website in `website/` with DaisyUI 5 + Tailwind CSS 4 (custom theme « maple »), built locally, no external requests.
+- 5 language modes in the top bar: Arabic, French, English, Arabic + English (duo), Arabic + French (duo). Saved in the browser; share link with `?lang=ar-fr`.
+- Local fonts: Comfortaa for English/French, VIP Rawy for Arabic.
+- Organized assets: `static/fonts`, `static/style` (`input.css` source + built `output.css`), `static/img` (logo, favicon, hero), `static/js` (`i18n.js`, `app.js`).
+- Landing page sections: hero, 3 packs (149 / 349 / 599 DH), how it works, trades, 5 ATS rules, screenshot proof, sample CV, FAQ, WhatsApp CTA, footer.
+- `website/README.md`: languages, folder tree, build, publish, edit texts, font licenses.
+
 ## [1.1.0] — 2026-12-21
 
 ### Added

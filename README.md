@@ -8,6 +8,11 @@ Ready-to-use sales kit for selling Canadian CV services in Morocco via Facebook 
 
 ## What is inside
 
+Two parts:
+
+- **`website/`** — public landing page (DaisyUI 5 + Tailwind CSS 4, 5 language modes, local fonts Comfortaa + VIP Rawy). See `website/README.md`.
+- **Root Streamlit app** — internal toolkit with business plan, CV, ads and WhatsApp scripts.
+
 | Tab | Content |
 |---|---|
 | Overview | Offer, prices (149 / 349 / 599 DH), target, compliance line |
@@ -45,7 +50,15 @@ canada-cv-maroc/
 ├── CHANGELOG.md      # Version history
 ├── requirements.txt
 ├── README.md
-└── .gitignore
+├── .gitignore
+└── website/          # Public landing page (DaisyUI, 5 language modes)
+    ├── index.html
+    ├── package.json
+    └── static/
+        ├── fonts/    # Comfortaa (EN/FR) + VIP Rawy (AR)
+        ├── style/    # input.css (source) + output.css (built)
+        ├── img/      # logo.svg, favicon.svg, hero.svg
+        └── js/       # i18n.js (FR/AR texts) + app.js (language switcher)
 ```
 
 ## Versioning and auto-push workflow
