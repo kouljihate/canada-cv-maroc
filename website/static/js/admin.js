@@ -1,8 +1,13 @@
 /* Admin area for the Canada CV Maroc website (served at /admin).
  * Talks to /admin/api/* on the same server. No external library.
+ * Languages: ar, fr, en, ar-en, ar-fr (same 5 choices as the home page).
  */
 (function () {
   "use strict";
+
+  var html = document.documentElement;
+  var LANG_KEY = "ccm-admin-lang";
+  var LANGUAGES = ["ar", "fr", "en", "ar-en", "ar-fr"];
 
   var state = {
     version: "",
@@ -15,14 +20,14 @@
   };
 
   var SETTINGS_FIELDS = [
-    { key: "brandName", label: "Brand name" },
-    { key: "whatsappDigits", label: "WhatsApp number (digits only, with country code)", hint: "Example: 212711996693" },
-    { key: "whatsappDisplay", label: "WhatsApp number shown on the page", hint: "Example: +212 7 11996693" },
-    { key: "prefilled", label: "WhatsApp pre-filled message" },
-    { key: "heroBadge", label: "Badge text at the top of the home page" },
-    { key: "paymentNote", label: "Payment note under the packs" },
-    { key: "copyright", label: "Footer copyright line" },
-    { key: "siteUrl", label: "Website address", hint: "Used in links and emails" },
+    { key: "brandName", label: "a.set.brandName", en: "Brand name" },
+    { key: "whatsappDigits", label: "a.set.whatsappDigits", en: "WhatsApp number (digits only, with country code)", hintLabel: "a.set.whatsappDigitsHint", hintEn: "Example: 212711996693" },
+    { key: "whatsappDisplay", label: "a.set.whatsappDisplay", en: "WhatsApp number shown on the page", hintLabel: "a.set.whatsappDisplayHint", hintEn: "Example: +212 7 11996693" },
+    { key: "prefilled", label: "a.set.prefilled", en: "WhatsApp pre-filled message" },
+    { key: "heroBadge", label: "a.set.heroBadge", en: "Badge text at the top of the home page" },
+    { key: "paymentNote", label: "a.set.paymentNote", en: "Payment note under the packs", long: true },
+    { key: "copyright", label: "a.set.copyright", en: "Footer copyright line" },
+    { key: "siteUrl", label: "a.set.siteUrl", en: "Website address", hintLabel: "a.set.siteUrlHint", hintEn: "Used in links and emails" },
   ];
 
   function $(id) { return document.getElementById(id); }
@@ -32,6 +37,90 @@
       .replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;")
       .replace(/"/g, "&quot;").replace(/'/g, "&#39;");
   }
+
+  // ---------- translations ----------
+
+  function translateNode(key, lang, fallback) {
+    if (lang === "en") return fallback;
+    var dict = (window.ADMIN_I18N && window.ADMIN_I18N[lang]) || {};
+    var value = dict[key];
+    return value === undefined ? fallback : value;
+  }
+
+  // Text in the current language (primary language in duo modes).
+  function t(key, fallback) {
+    return translateNode(key, html.lang || "en", fallback);
+  }
+
+  // Text with {placeholders}.
+  function tf(key, fallback, vars) {
+    var text = t(key, fallback);
+    Object.keys(vars).forEach(function (name) {
+      text = text.replace("{" + name + "}", String(vars[name]));
+    });
+    return text;
+  }
+
+  function applyAdminLanguage(id) {
+    if (LANGUAGES.indexOf(id) < 0) id = "en";
+    var parts = id.split("-");
+    var primary = parts[0];
+
+    html.dataset.lang = id;
+    html.lang = primary;
+    html.dir = parts.length === 1 && primary === "ar" ? "rtl" : "ltr";
+
+    document.querySelectorAll("[data-i18n]").forEach(function (el) {
+      var key = el.dataset.i18n;
+      if (el.dataset.en === undefined) el.dataset.en = el.innerHTML.trim();
+      if (parts.length === 1) {
+        el.classList.remove("is-duo");
+        el.innerHTML = translateNode(key, primary, el.dataset.en);
+        return;
+      }
+      el.classList.add("is-duo");
+      el.innerHTML = parts.map(function (lang) {
+        var dir = lang === "ar" ? "rtl" : "ltr";
+        return '<span class="duo-part" lang="' + lang + '" dir="' + dir + '">' + translateNode(key, lang, el.dataset.en) + "</span>";
+      }).join("");
+    });
+
+    document.querySelectorAll("[data-i18n-placeholder]").forEach(function (el) {
+      var key = el.dataset.i18nPlaceholder;
+      if (el.dataset.enPlaceholder === undefined) el.dataset.enPlaceholder = el.getAttribute("placeholder") || "";
+      el.setAttribute("placeholder", translateNode(key, primary, el.dataset.enPlaceholder));
+    });
+
+    document.querySelectorAll("[data-i18n-aria]").forEach(function (el) {
+      var key = el.dataset.i18nAria;
+      if (el.dataset.enAria === undefined) el.dataset.enAria = el.getAttribute("aria-label") || "";
+      el.setAttribute("aria-label", translateNode(key, primary, el.dataset.enAria));
+    });
+
+    if (!$("app-view").hidden) {
+      renderOffers();
+      renderSettings();
+      renderEmails();
+      renderSystem();
+      renderVisitsAdmin();
+    }
+
+    var select = $("adm-lang");
+    if (select && select.value !== id) select.value = id;
+    try { localStorage.setItem(LANG_KEY, id); } catch (e) { /* private mode */ }
+  }
+
+  function initLanguage() {
+    var saved = null;
+    try { saved = localStorage.getItem(LANG_KEY); } catch (e) { /* ignore */ }
+    var start = LANGUAGES.indexOf(saved) >= 0 ? saved : "en";
+    applyAdminLanguage(start);
+    $("adm-lang").addEventListener("change", function () {
+      applyAdminLanguage(this.value);
+    });
+  }
+
+  // ---------- helpers ----------
 
   function toast(message, ok) {
     var el = $("toast");
@@ -104,19 +193,20 @@
   function renderOffers() {
     var wrap = $("offers-list");
     wrap.innerHTML = state.offers.map(function (offer, index) {
+      var heading = t("a.offer.label", "Offer") + " " + (index + 1) + (offer.id ? " · " + offer.id : "");
       return '' +
         '<div class="adm-offer" data-i="' + index + '">' +
           '<div class="adm-offer-head">' +
-            '<h3>Offer ' + (index + 1) + (offer.id ? ' · ' + esc(offer.id) : '') + '</h3>' +
-            '<label class="adm-check"><input type="checkbox" data-f="featured"' + (offer.featured ? ' checked' : '') + ' /> Featured (highlighted card)</label>' +
+            '<h3>' + esc(heading) + '</h3>' +
+            '<label class="adm-check"><input type="checkbox" data-f="featured"' + (offer.featured ? ' checked' : '') + ' /> ' + esc(t("a.offer.featured", "Featured (highlighted card)")) + '</label>' +
           '</div>' +
           '<div class="adm-grid2">' +
-            '<label class="adm-field">Name<input type="text" data-f="name" value="' + esc(offer.name) + '" /></label>' +
-            '<label class="adm-field">Price<input type="text" data-f="price" value="' + esc(offer.price) + '" /></label>' +
-            '<label class="adm-field">Currency<input type="text" data-f="currency" value="' + esc(offer.currency) + '" /></label>' +
-            '<label class="adm-field">Ribbon / badge<input type="text" data-f="ribbon" value="' + esc(offer.ribbon) + '" placeholder="Example: Best-seller (empty = no ribbon)" /></label>' +
-            '<label class="adm-field adm-span2">Button text<input type="text" data-f="cta" value="' + esc(offer.cta) + '" /></label>' +
-            '<label class="adm-field adm-span2">Features (one per line)<textarea data-f="features" rows="4">' + esc((offer.features || []).join("\n")) + '</textarea></label>' +
+            '<label class="adm-field">' + esc(t("a.offer.name", "Name")) + '<input type="text" data-f="name" value="' + esc(offer.name) + '" /></label>' +
+            '<label class="adm-field">' + esc(t("a.offer.price", "Price")) + '<input type="text" data-f="price" value="' + esc(offer.price) + '" /></label>' +
+            '<label class="adm-field">' + esc(t("a.offer.currency", "Currency")) + '<input type="text" data-f="currency" value="' + esc(offer.currency) + '" /></label>' +
+            '<label class="adm-field">' + esc(t("a.offer.ribbon", "Ribbon / badge")) + '<input type="text" data-f="ribbon" value="' + esc(offer.ribbon) + '" placeholder="' + esc(t("a.offer.ribbonPh", "Example: Best-seller (empty = no ribbon)")) + '" /></label>' +
+            '<label class="adm-field adm-span2">' + esc(t("a.offer.cta", "Button text")) + '<input type="text" data-f="cta" value="' + esc(offer.cta) + '" /></label>' +
+            '<label class="adm-field adm-span2">' + esc(t("a.offer.features", "Features (one per line)")) + '<textarea data-f="features" rows="4">' + esc((offer.features || []).join("\n")) + '</textarea></label>' +
           '</div>' +
         '</div>';
     }).join("");
@@ -148,7 +238,7 @@
       .then(function (data) {
         state.offers = data.offers;
         renderOffers();
-        toast("Offers saved. The home page updates now.");
+        toast(t("a.toast.offersSaved", "Offers saved. The home page updates now."));
       })
       .catch(function (err) { toast(err.message, false); });
   }
@@ -159,12 +249,12 @@
     var wrap = $("settings-form");
     wrap.innerHTML = SETTINGS_FIELDS.map(function (field) {
       var value = state.settings[field.key] || "";
-      var long = field.key === "paymentNote";
-      var input = long
+      var label = esc(t(field.label, field.en));
+      var input = field.long
         ? '<textarea rows="2" data-key="' + field.key + '">' + esc(value) + '</textarea>'
         : '<input type="text" data-key="' + field.key + '" value="' + esc(value) + '" />';
-      return '<label class="adm-field' + (long ? ' adm-span2' : '') + '">' + esc(field.label) + input +
-        (field.hint ? '<span class="adm-muted">' + esc(field.hint) + '</span>' : '') + '</label>';
+      var hint = field.hintLabel ? '<span class="adm-muted">' + esc(t(field.hintLabel, field.hintEn)) + '</span>' : "";
+      return '<label class="adm-field' + (field.long ? ' adm-span2' : '') + '">' + label + input + hint + '</label>';
     }).join("");
 
     wrap.querySelectorAll("[data-key]").forEach(function (input) {
@@ -179,7 +269,7 @@
       .then(function (data) {
         state.settings = data.settings;
         renderSettings();
-        toast("Settings saved. The home page updates now.");
+        toast(t("a.toast.settingsSaved", "Settings saved. The home page updates now."));
       })
       .catch(function (err) { toast(err.message, false); });
   }
@@ -188,7 +278,7 @@
 
   function currentTemplate() {
     var id = $("tpl-select").value;
-    return state.emails.templates.filter(function (t) { return t.id === id; })[0] || null;
+    return state.emails.templates.filter(function (tpl) { return tpl.id === id; })[0] || null;
   }
 
   function fillTemplateSelects() {
@@ -196,13 +286,13 @@
     var sendSelect = $("send-template");
     var keepTpl = tplSelect.value;
     var keepSend = sendSelect.value;
-    var html = state.emails.templates.map(function (t) {
-      return '<option value="' + esc(t.id) + '">' + esc(t.name) + '</option>';
+    var markup = state.emails.templates.map(function (tpl) {
+      return '<option value="' + esc(tpl.id) + '">' + esc(tpl.name) + '</option>';
     }).join("");
-    tplSelect.innerHTML = html;
-    sendSelect.innerHTML = html;
-    if (state.emails.templates.some(function (t) { return t.id === keepTpl; })) tplSelect.value = keepTpl;
-    if (state.emails.templates.some(function (t) { return t.id === keepSend; })) sendSelect.value = keepSend;
+    tplSelect.innerHTML = markup;
+    sendSelect.innerHTML = markup;
+    if (state.emails.templates.some(function (tpl) { return tpl.id === keepTpl; })) tplSelect.value = keepTpl;
+    if (state.emails.templates.some(function (tpl) { return tpl.id === keepSend; })) sendSelect.value = keepSend;
     fillTemplateEditor();
   }
 
@@ -217,9 +307,9 @@
     $("ct-list").innerHTML = state.emails.contacts.map(function (c, index) {
       return '<tr>' +
         '<td>' + esc(c.email) + '</td><td>' + esc(c.name) + '</td><td>' + esc(c.note) + '</td><td>' + esc(c.added) + '</td>' +
-        '<td><button class="adm-btn adm-btn-danger" type="button" data-del="' + index + '">Delete</button></td>' +
+        '<td><button class="adm-btn adm-btn-danger" type="button" data-del="' + index + '">' + esc(t("a.tpl.delete", "Delete")) + '</button></td>' +
         '</tr>';
-    }).join("") || '<tr><td colspan="5" class="adm-muted">No contacts yet.</td></tr>';
+    }).join("") || '<tr><td colspan="5" class="adm-muted">' + esc(t("a.ct.empty", "No contacts yet.")) + '</td></tr>';
 
     $("ct-list").querySelectorAll("[data-del]").forEach(function (btn) {
       btn.addEventListener("click", function () {
@@ -234,16 +324,16 @@
     $("log-list").innerHTML = log.map(function (item) {
       return '<tr><td>' + esc(item.at) + '</td><td>' + esc(item.email) + '</td><td>' + esc(item.template) +
         '</td><td>' + esc(item.status) + '</td></tr>';
-    }).join("") || '<tr><td colspan="4" class="adm-muted">No email sent yet.</td></tr>';
+    }).join("") || '<tr><td colspan="4" class="adm-muted">' + esc(t("a.log.empty", "No email sent yet.")) + '</td></tr>';
   }
 
   function renderEmails() {
     var smtp = $("smtp-status");
     if (state.smtpConfigured) {
-      smtp.textContent = "SMTP is configured. You can send emails.";
+      smtp.textContent = t("a.emails.smtpOn", "SMTP is configured. You can send emails.");
       smtp.className = "adm-msg adm-ok";
     } else {
-      smtp.textContent = "SMTP is not configured. Templates and contacts work, but sending is off.";
+      smtp.textContent = t("a.emails.smtpOff", "SMTP is not configured. Templates and contacts work, but sending is off.");
       smtp.className = "adm-msg adm-err";
     }
     fillTemplateSelects();
@@ -267,13 +357,13 @@
     tpl.name = $("tpl-name").value.trim() || tpl.name;
     tpl.subject = $("tpl-subject").value.trim();
     tpl.body = $("tpl-body").value;
-    persistEmails().then(function () { toast("Template saved."); });
+    persistEmails().then(function () { toast(t("a.toast.tplSaved", "Template saved.")); });
   }
 
   function newTemplate() {
     state.emails.templates.push({
       id: "tpl-" + Date.now().toString(36),
-      name: "New template",
+      name: t("a.tpl.defaultName", "New template"),
       subject: "",
       body: "",
     });
@@ -288,18 +378,18 @@
   function deleteTemplate() {
     var tpl = currentTemplate();
     if (!tpl) return;
-    state.emails.templates = state.emails.templates.filter(function (t) { return t.id !== tpl.id; });
+    state.emails.templates = state.emails.templates.filter(function (item) { return item.id !== tpl.id; });
     persistEmails().then(function () {
       fillTemplateEditor();
-      toast("Template deleted.");
+      toast(t("a.toast.tplDeleted", "Template deleted."));
     });
   }
 
   function addContact() {
     var email = $("ct-email").value.trim().toLowerCase();
-    if (email.indexOf("@") < 1) { toast("Write a valid email address.", false); return; }
+    if (email.indexOf("@") < 1) { toast(t("a.toast.badEmail", "Write a valid email address."), false); return; }
     if (state.emails.contacts.some(function (c) { return c.email === email; })) {
-      toast("This email is already in the list.", false);
+      toast(t("a.toast.dupEmail", "This email is already in the list."), false);
       return;
     }
     state.emails.contacts.push({
@@ -312,7 +402,7 @@
     $("ct-email").value = "";
     $("ct-name").value = "";
     $("ct-note").value = "";
-    persistEmails().then(function () { renderContacts(); toast("Contact added."); });
+    persistEmails().then(function () { renderContacts(); toast(t("a.toast.ctAdded", "Contact added.")); });
   }
 
   function sendNow() {
@@ -327,14 +417,14 @@
     recipients = recipients.filter(function (v, i, a) { return a.indexOf(v) === i; });
 
     result.hidden = false;
-    if (!$("send-template").value) { result.className = "adm-msg adm-err"; result.textContent = "Choose a template first."; return; }
-    if (!recipients.length) { result.className = "adm-msg adm-err"; result.textContent = "Add at least one recipient."; return; }
+    if (!$("send-template").value) { result.className = "adm-msg adm-err"; result.textContent = t("a.toast.chooseTpl", "Choose a template first."); return; }
+    if (!recipients.length) { result.className = "adm-msg adm-err"; result.textContent = t("a.toast.addRecipient", "Add at least one recipient."); return; }
 
     $("send-btn").disabled = true;
     api("/admin/api/emails/send", { method: "POST", body: { templateId: $("send-template").value, to: recipients } })
       .then(function (data) {
         result.className = "adm-msg adm-ok";
-        result.textContent = "Sent: " + data.sent.length + " · Failed: " + data.failed.length;
+        result.textContent = tf("a.send.sent", "Sent: {sent} · Failed: {failed}", { sent: data.sent.length, failed: data.failed.length });
         return api("/admin/api/data").then(function (fresh) { state.emails = fresh.emails; renderLog(); });
       })
       .catch(function (err) {
@@ -344,24 +434,29 @@
       .then(function () { $("send-btn").disabled = false; });
   }
 
-  // ---------- system ----------
+  // ---------- visitors ----------
 
   function renderVisitsAdmin() {
     var visits = state.visits || {};
     var summary = visits.summary || {};
     var entries = visits.entries || [];
-    $("adm-visits-summary").textContent =
-      "Visits: " + (summary.totalViews || 0) +
-      " · Unique visitors: " + (summary.uniqueVisitors || 0) +
-      " · Today (UTC): " + (summary.todayViews || 0);
-    $("adm-visits-count").textContent =
-      "Showing " + entries.length + " of " + (visits.totalLogged || entries.length) + " log lines.";
+    $("adm-visits-summary").textContent = tf("a.visits.summary", "Visits: {v} · Unique visitors: {u} · Today (UTC): {t}", {
+      v: summary.totalViews || 0,
+      u: summary.uniqueVisitors || 0,
+      t: summary.todayViews || 0,
+    });
+    $("adm-visits-count").textContent = tf("a.visits.count", "Showing {shown} of {total} log lines.", {
+      shown: entries.length,
+      total: visits.totalLogged || entries.length,
+    });
+    var kindPage = t("a.kind.page", "page");
+    var kindAdmin = t("a.kind.admin", "admin");
     $("adm-visits-list").innerHTML = entries.map(function (v) {
       var page = v.kind === "admin" ? "/admin" : ((v.path || "/") + (v.query ? "?" + v.query : ""));
-      return '<tr><td>' + esc(v.at) + '</td><td>' + esc(v.kind === "admin" ? "admin" : "page") + '</td><td>' + esc(v.ip) +
+      return '<tr><td>' + esc(v.at) + '</td><td>' + esc(v.kind === "admin" ? kindAdmin : kindPage) + '</td><td>' + esc(v.ip) +
         '</td><td>' + esc(page) + '</td><td>' + esc(v.referrer || "-") + '</td><td>' + esc(v.userAgent || "-") +
         '</td><td>' + esc(v.language || "-") + '</td></tr>';
-    }).join("") || '<tr><td colspan="7" class="adm-muted">No visits logged yet.</td></tr>';
+    }).join("") || '<tr><td colspan="7" class="adm-muted">' + esc(t("a.visits.none", "No visits logged yet.")) + '</td></tr>';
   }
 
   function loadVisits() {
@@ -381,19 +476,21 @@
       .catch(function (err) { toast(err.message, false); });
   }
 
+  // ---------- system ----------
+
   function renderSystem() {
     var visits = state.visits || {};
     var summary = visits.summary || {};
     var info = [
-      ["Version", "v" + state.version],
-      ["Admin user", state.username],
-      ["Offers", String(state.offers.length)],
-      ["Email templates", String(state.emails.templates.length)],
-      ["Contacts", String(state.emails.contacts.length)],
-      ["SMTP sending", state.smtpConfigured ? "Configured" : "Not configured"],
-      ["Visits (all time)", String(summary.totalViews || 0)],
-      ["Unique visitors", String(summary.uniqueVisitors || 0)],
-      ["Visits today (UTC)", String(summary.todayViews || 0)],
+      [t("a.sys.version", "Version"), "v" + state.version],
+      [t("a.sys.user", "Admin user"), state.username],
+      [t("a.sys.offers", "Offers"), String(state.offers.length)],
+      [t("a.sys.templates", "Email templates"), String(state.emails.templates.length)],
+      [t("a.sys.contacts", "Contacts"), String(state.emails.contacts.length)],
+      [t("a.sys.smtp", "SMTP sending"), state.smtpConfigured ? t("a.sys.configured", "Configured") : t("a.sys.notConfigured", "Not configured")],
+      [t("a.sys.visits", "Visits (all time)"), String(summary.totalViews || 0)],
+      [t("a.sys.unique", "Unique visitors"), String(summary.uniqueVisitors || 0)],
+      [t("a.sys.today", "Visits today (UTC)"), String(summary.todayViews || 0)],
     ];
     $("sys-info").innerHTML = info.map(function (row) {
       return '<dt>' + esc(row[0]) + '</dt><dd>' + esc(row[1]) + '</dd>';
@@ -404,7 +501,8 @@
     event.preventDefault();
     var msg = $("pass-msg");
     if ($("pass-new").value !== $("pass-repeat").value) {
-      msg.hidden = false; msg.className = "adm-msg adm-err"; msg.textContent = "The two new passwords are different.";
+      msg.hidden = false; msg.className = "adm-msg adm-err";
+      msg.textContent = t("a.pass.mismatch", "The two new passwords are different.");
       return;
     }
     api("/admin/api/password", {
@@ -422,6 +520,8 @@
   // ---------- start ----------
 
   function start() {
+    initLanguage();
+
     document.querySelectorAll("#adm-tabs button").forEach(function (btn) {
       btn.addEventListener("click", function () { selectTab(btn.dataset.tab); });
     });

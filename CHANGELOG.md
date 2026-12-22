@@ -3,6 +3,19 @@
 All notable changes to this project are documented here.
 Format based on Keep a Changelog. Versioning follows SemVer.
 
+## [1.13.0] — 2026-12-22
+
+### Added
+
+- Admin page (`/admin`) now has the same 5 language modes as the home page: Arabic, French, English, Arabic + English, Arabic + French. Selector in the top bar; the choice is saved in the browser (`ccm-admin-lang`).
+- All admin texts translated: login, tabs (Offers, Settings, Emails, Admin), offers editor, settings fields, email templates/contacts/send, password, visit log and system info. English in `admin.html`/`admin.js`, French and Arabic in new `website/static/js/admin-i18n.js`.
+- Arabic mode is right to left; fonts stay Comfortaa (Latin and numbers) + VIP Rawy (Arabic).
+- Duo modes show both lines on static labels (`.is-duo`); generated content (tables, offer cards) uses Arabic + the second language's first part as before.
+
+### Changed
+
+- Version 1.13.0 in `VERSION`, `content.py`, `portal/config.py`, `portal/docker-compose.yml`, `website/package.json`, `website/docker-compose.yml`, `website/Dockerfile`, `index.html`/`admin.html` (`?v=1.13.0`, footer badge `v1.13.0`) and READMEs. Website image `canada-cv-maroc-website:1.13.0` rebuilt and running on port 8080; portal image `canada-cv-maroc-portal:1.13.0` built but not started.
+
 ## [1.12.0] — 2026-12-22
 
 ### Changed

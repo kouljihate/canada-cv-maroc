@@ -1,6 +1,6 @@
 {
   "name": "canada-cv-maroc-website",
-  "version": "1.12.0",
+  "version": "1.13.0",
   "private": true,
   "description": "Modern landing page for Canada CV Maroc: DaisyUI 5 + Tailwind CSS 4, 5 language modes.",
   "scripts": {
