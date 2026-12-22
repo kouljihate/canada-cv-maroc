@@ -3,6 +3,14 @@
 All notable changes to this project are documented here.
 Format based on Keep a Changelog. Versioning follows SemVer.
 
+## [1.20.0] — 2026-12-22
+
+### Added
+
+- `/admin` Admin tab: new **Activity statistics** card with graphics (no external library): summary cards (visits all time, unique visitors, visits today, admin visits, requests received, emails sent, contacts, offers), a grouped bar chart of the last 14 days (visits, requests, emails sent), horizontal bars for visits by language and traffic sources, and a Reload button. Three languages (EN, FR, AR) via `a.stats.*` keys.
+- New private endpoint `GET /admin/api/stats` in `server.py` (`activity_stats`): reads `data/stats.json`, `data/visits.log`, the MongoDB `requests` collection and the email log. It still answers when MongoDB is down and shows a warning.
+- Version 1.20.0 in `VERSION`, `content.py`, `portal/config.py`, `portal/docker-compose.yml`, `website/package.json`, `website/docker-compose.yml`, `website/Dockerfile`, `index.html`/`admin.html` (`?v=1.20.0`, footer badge `v1.20.0`) and READMEs. Website image `canada-cv-maroc-website:1.20.0` rebuilt and running on port 8080; portal image `canada-cv-maroc-portal:1.20.0` built but not started.
+
 ## [1.19.0] — 2026-12-22
 
 ### Added

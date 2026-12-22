@@ -17,6 +17,7 @@
     emails: { templates: [], contacts: [], log: [] },
     smtpConfigured: false,
     visits: { summary: {}, entries: [], shown: 0, totalLogged: 0 },
+    stats: null,
   };
 
   var SETTINGS_FIELDS = [
@@ -103,6 +104,7 @@
       renderEmails();
       renderSystem();
       renderVisitsAdmin();
+      renderStats();
     }
 
     var select = $("adm-lang");
@@ -177,6 +179,8 @@
     renderEmails();
     renderSystem();
     loadVisits();
+    state.stats = null;
+    loadStats();
   }
 
   function selectTab(name) {
@@ -186,6 +190,7 @@
     document.querySelectorAll("#adm-tabs button").forEach(function (btn) {
       btn.classList.toggle("active", btn.dataset.tab === name);
     });
+    if (name === "admin" && state.username) loadStats();
   }
 
   // ---------- offers ----------
@@ -476,6 +481,105 @@
       .catch(function (err) { toast(err.message, false); });
   }
 
+  // ---------- activity statistics (Admin tab) ----------
+
+  function statsCard(value, label, amber) {
+    return '<div class="stats-card' + (amber ? ' is-amber' : '') + '"><b>' + esc(value) + '</b><span>' + esc(label) + '</span></div>';
+  }
+
+  function hbars(items, emptyText) {
+    if (!items || !items.length) return '<p class="adm-muted">' + esc(emptyText) + '</p>';
+    var max = 1;
+    items.forEach(function (item) { if (item.count > max) max = item.count; });
+    return items.map(function (item) {
+      var pct = Math.round((item.count / max) * 100);
+      var name = item.name === "direct" ? t("a.stats.direct", "direct") : item.name;
+      return '<div class="stats-hbar"><span class="stats-hbar-name" title="' + esc(name) + '">' + esc(name) +
+        '</span><span class="stats-hbar-track"><span class="stats-hbar-fill" style="width:' + pct + '%;display:block;"></span></span>' +
+        '<span class="stats-hbar-val">' + esc(item.count) + '</span></div>';
+    }).join("");
+  }
+
+  function barChart(days) {
+    var W = 720, H = 230, left = 34, right = 10, top = 14, bottom = 30;
+    var plotW = W - left - right, plotH = H - top - bottom;
+    var max = 1;
+    days.forEach(function (d) { max = Math.max(max, d.visits || 0, d.requests || 0, d.emails || 0); });
+    var step = Math.max(1, Math.ceil(max / 4));
+    max = step * 4;
+    var parts = [];
+    for (var g = 0; g <= 4; g++) {
+      var val = step * g;
+      var y = top + plotH - (val / max) * plotH;
+      parts.push('<line x1="' + left + '" y1="' + y + '" x2="' + (W - right) + '" y2="' + y + '" stroke="rgba(230,238,245,0.12)" stroke-width="1"/>');
+      parts.push('<text x="' + (left - 6) + '" y="' + (y + 3) + '" text-anchor="end" font-size="10" fill="rgba(230,238,245,0.6)">' + val + '</text>');
+    }
+    var series = [
+      { key: "visits", label: t("a.stats.sVisits", "Visits"), color: "#2DD4BF" },
+      { key: "requests", label: t("a.stats.sRequests", "Requests"), color: "#F59E0B" },
+      { key: "emails", label: t("a.stats.sEmails", "Emails sent"), color: "#A78BFA" }
+    ];
+    var groupW = plotW / Math.max(1, days.length);
+    var barW = Math.min(10, (groupW - 8) / series.length);
+    days.forEach(function (d, i) {
+      var gx = left + groupW * i;
+      var inner = barW * series.length + (series.length - 1);
+      var startX = gx + (groupW - inner) / 2;
+      series.forEach(function (s, si) {
+        var val = d[s.key] || 0;
+        var h = (val / max) * plotH;
+        var x = startX + si * (barW + 1);
+        parts.push('<rect x="' + x.toFixed(1) + '" y="' + (top + plotH - h).toFixed(1) + '" width="' + barW.toFixed(1) + '" height="' + h.toFixed(1) + '" rx="2" fill="' + s.color + '"><title>' + esc(d.date + " · " + s.label + ": " + val) + '</title></rect>');
+      });
+      var label = d.date.slice(8, 10) + "/" + d.date.slice(5, 7);
+      parts.push('<text x="' + (gx + groupW / 2).toFixed(1) + '" y="' + (H - 10) + '" text-anchor="middle" font-size="10" fill="rgba(230,238,245,0.65)">' + label + '</text>');
+    });
+    return '<svg viewBox="0 0 ' + W + ' ' + H + '" role="img" aria-label="' + esc(t("a.stats.title", "Activity statistics")) + '">' + parts.join("") + '</svg>';
+  }
+
+  function renderStats() {
+    if (!$("stats-cards")) return;
+    var none = t("a.stats.none", "No data yet.");
+    var stats = state.stats;
+    if (!stats) {
+      $("stats-cards").innerHTML = "";
+      $("stats-chart").innerHTML = '<p class="adm-muted">' + esc(none) + '</p>';
+      $("stats-languages").innerHTML = "";
+      $("stats-referrers").innerHTML = "";
+      return;
+    }
+    var summary = stats.summary || {};
+    var totals = stats.totals || {};
+    $("stats-cards").innerHTML = [
+      statsCard(summary.totalViews || 0, t("a.stats.kVisits", "Visits (all time)")),
+      statsCard(summary.uniqueVisitors || 0, t("a.stats.kUnique", "Unique visitors")),
+      statsCard(summary.todayViews || 0, t("a.stats.kToday", "Visits today (UTC)")),
+      statsCard(totals.adminVisits || 0, t("a.stats.kAdmin", "Admin visits")),
+      statsCard(totals.requests || 0, t("a.stats.kRequests", "Requests received"), true),
+      statsCard(totals.emailsSent || 0, t("a.stats.kEmails", "Emails sent (log)"), true),
+      statsCard(totals.contacts || 0, t("a.stats.kContacts", "Contacts")),
+      statsCard(totals.offers || 0, t("a.stats.kOffers", "Offers"))
+    ].join("");
+    var db = $("stats-db");
+    if (stats.database === false) {
+      db.hidden = false;
+      db.textContent = t("a.stats.dbDown", "Requests: the database is not available.");
+    } else {
+      db.hidden = true;
+    }
+    $("stats-chart").innerHTML = barChart(stats.days || []);
+    $("stats-languages").innerHTML = hbars(stats.languages, none);
+    $("stats-referrers").innerHTML = hbars(stats.referrers, none);
+  }
+
+  function loadStats() {
+    if (!state.username) return Promise.resolve();
+    return api("/admin/api/stats").then(function (data) {
+      state.stats = data;
+      renderStats();
+    }).catch(function () { /* the other admin parts keep working */ });
+  }
+
   // ---------- system ----------
 
   function renderSystem() {
@@ -537,6 +641,7 @@
     $("send-btn").addEventListener("click", sendNow);
     $("pass-form").addEventListener("submit", changePassword);
     $("visits-reload").addEventListener("click", function () { loadVisits(); });
+    $("stats-reload").addEventListener("click", function () { loadStats(); });
     $("visits-limit").addEventListener("change", function () { loadVisits(); });
     $("btn-logout").addEventListener("click", function () {
       api("/admin/api/logout", { method: "POST" }).then(showLogin).catch(showLogin);

@@ -440,6 +440,108 @@ def recent_visits(limit=25):
     return entries
 
 
+def _last_days(count=14):
+    """UTC dates for the last `count` days, oldest first."""
+    now = time.time()
+    days = []
+    for offset in range(count - 1, -1, -1):
+        days.append(time.strftime("%Y-%m-%d", time.gmtime(now - offset * 86400)))
+    return days
+
+
+def _lang_key(header):
+    """First language tag from an Accept-Language header, e.g. fr, ar, en."""
+    first = (header or "").split(",")[0].split(";")[0].strip().lower()
+    if not first:
+        return "unknown"
+    return (first.split("-")[0] or "unknown")[:12]
+
+
+def activity_stats(data):
+    """Graphic statistics for the admin Admin tab: visits, requests, emails."""
+    days = _last_days(14)
+    per_day = {d: {"date": d, "visits": 0, "requests": 0, "emails": 0} for d in days}
+    languages = {}
+    referrers = {}
+    admin_visits = 0
+    page_views_logged = 0
+    try:
+        with open(VISITS_LOG, "r", encoding="utf-8") as fh:
+            for line in fh:
+                try:
+                    entry = json.loads(line)
+                except ValueError:
+                    continue
+                if not isinstance(entry, dict):
+                    continue
+                kind = entry.get("kind")
+                day = str(entry.get("at") or "")[:10]
+                if kind == "page":
+                    page_views_logged += 1
+                    if day in per_day:
+                        per_day[day]["visits"] += 1
+                    lang = _lang_key(entry.get("language"))
+                    languages[lang] = languages.get(lang, 0) + 1
+                    ref = str(entry.get("referrer") or "").strip()
+                    if ref:
+                        source = urllib.parse.urlparse(ref).netloc.lower() or ref[:60]
+                    else:
+                        source = "direct"
+                    source = source[:60]
+                    referrers[source] = referrers.get(source, 0) + 1
+                elif kind == "admin":
+                    admin_visits += 1
+    except OSError:
+        pass
+
+    requests_total = 0
+    database_ok = True
+    try:
+        collection = mongo_collection()
+        requests_total = collection.count_documents({})
+        for doc in collection.find({}, {"createdAt": 1, "_id": 0}):
+            day = str(doc.get("createdAt") or "")[:10]
+            if day in per_day:
+                per_day[day]["requests"] += 1
+    except Exception:  # noqa: BLE001 - keep the stats page usable when MongoDB is down
+        database_ok = False
+        reset_mongo_client()
+
+    emails_sent = 0
+    emails_failed = 0
+    for item in data["emails"].get("log", []):
+        if not isinstance(item, dict):
+            continue
+        if item.get("status") == "sent":
+            emails_sent += 1
+            day = str(item.get("at") or "")[:10]
+            if day in per_day:
+                per_day[day]["emails"] += 1
+        else:
+            emails_failed += 1
+
+    def top(counts, limit):
+        return [{"name": k, "count": v} for k, v in sorted(counts.items(), key=lambda kv: (-kv[1], kv[0]))[:limit]]
+
+    return {
+        "days": [per_day[d] for d in days],
+        "summary": stats_summary(),
+        "totals": {
+            "requests": requests_total,
+            "adminVisits": admin_visits,
+            "pageViewsLogged": page_views_logged,
+            "emailsSent": emails_sent,
+            "emailsFailed": emails_failed,
+            "contacts": len(data["emails"].get("contacts", [])),
+            "templates": len(data["emails"].get("templates", [])),
+            "offers": len(data.get("offers", [])),
+        },
+        "languages": top(languages, 8),
+        "referrers": top(referrers, 6),
+        "database": database_ok,
+    }
+
+
 def public_site(data):
     return {
         "version": VERSION,
@@ -691,6 +793,11 @@ class Handler(BaseHTTPRequestHandler):
                     "logFile": "data/visits.log",
                 }
             )
+        if path == "/admin/api/stats":
+            user = self.require_admin(data)
+            if not user:
+                return
+            return self.send_json(activity_stats(data))
         if path == "/admin/api/data":
             user = self.require_admin(data)
             if not user:

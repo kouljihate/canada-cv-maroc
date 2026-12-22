@@ -3,7 +3,7 @@ services:
     build:
       context: .
       dockerfile: Dockerfile
-    image: canada-cv-maroc-portal:1.19.0
+    image: canada-cv-maroc-portal:1.20.0
     container_name: canada-cv-maroc-portal
     ports:
       - "8081:8501"
