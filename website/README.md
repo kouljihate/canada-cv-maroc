@@ -78,7 +78,7 @@ docker compose up -d --build     # build the image and start it
 | `docker compose down` | Stop and remove the container |
 | `docker compose restart` | Restart after a rebuild |
 
-- Container name: `canada-cv-maroc-website` · image: `canada-cv-maroc-website:1.13.0`
+- Container name: `canada-cv-maroc-website` · image: `canada-cv-maroc-website:1.14.0`
 - Port: `8080` on your computer → `80` in the container.
 - The image is `python:3.12-slim` and runs `python server.py`. It serves the home page, `/static/`, `/admin` and the JSON API. Data is kept in the Docker volume `website_data` (`/app/data/site.json`), so it survives rebuilds.
 - A health check calls `/health` every 30 s.
@@ -98,6 +98,8 @@ npm run build:css    # writes static/style/output.css
 ## Admin area (`/admin`)
 
 Open `http://127.0.0.1:8080/admin` directly. No link points to it from the home page, and the page asks search engines not to index it.
+
+A **Home page** button in the top bar (next to **Log out**) goes back to the public site (`/`).
 
 The admin page has the same 5 language modes as the home page (selector in the top bar): Arabic, French, English, Arabic + English, Arabic + French. The choice is saved in the browser (`ccm-admin-lang`). Texts are in `admin.html` (English), `static/js/admin-i18n.js` (French and Arabic). In Arabic mode the page is right to left, and numbers stay in Comfortaa while Arabic uses VIP Rawy.
 
