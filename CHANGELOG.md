@@ -3,6 +3,14 @@
 All notable changes to this project are documented here.
 Format based on Keep a Changelog. Versioning follows SemVer.
 
+## [2.0.1] — 2026-12-22
+
+### Added
+
+- `render.yaml` Render Blueprint to deploy the website Docker image from this repo (web service, health check, persistent disk `website-data`, env vars including `MONGO_URL`).
+- `website/README.md`: Render deploy steps and free MongoDB Atlas setup steps.
+- Version 2.0.1 in `VERSION`, `website/package.json`, `website/docker-compose.yml`, `website/Dockerfile`, `index.html` / `admin.html` (`?v=2.0.1`, footer badge `v2.0.1`) and `website/README.md`.
+
 ## [2.0.0] — 2026-12-22
 
 ### Removed

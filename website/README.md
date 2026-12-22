@@ -78,7 +78,7 @@ docker compose up -d --build     # build the image and start it
 | `docker compose down` | Stop and remove the container |
 | `docker compose restart` | Restart after a rebuild |
 
-- Container name: `canada-cv-maroc-website` · image: `canada-cv-maroc-website:2.0.0`
+- Container name: `canada-cv-maroc-website` · image: `canada-cv-maroc-website:2.0.1`
 - Port: `8080` on your computer → `80` in the container.
 - The image is `python:3.12-slim` and runs `python server.py`. It serves the home page, `/static/`, `/admin` and the JSON API. Data is kept in the Docker volume `website_data` (`/app/data/site.json`), so it survives rebuilds.
 - A health check calls `/health` every 30 s.
@@ -161,3 +161,25 @@ var CONFIG = {
 - Never "visa guaranteed", "work contract guaranteed", "job guaranteed".
 - Always "We send your CV to 200 companies and increase your chances."
 - No fake numbers, no fake testimonials: proof = real screenshots.
+
+## Deploy on Render (public URL)
+
+1. Create a free MongoDB Atlas cluster (see below) and copy its connection string.
+2. Push this repo to GitHub (already at `https://github.com/kouljihate/canada-cv-maroc`).
+3. In Render: **New → Blueprint**, pick the repo. Render reads `render.yaml` and creates the web service.
+4. In the Render dashboard, set the secret env vars:
+   - `ADMIN_PASSWORD` (change from the default)
+   - `MONGO_URL` (your Atlas connection string)
+   - Optional: `SMTP_HOST`, `SMTP_USER`, `SMTP_PASS`, `SMTP_FROM` for the Emails tab.
+5. Click **Apply**. The site opens at `https://<service-name>.onrender.com` (admin at `/admin`).
+
+The disk `website-data` keeps `site.json`, `stats.json` and `visits.log` across deploys.
+
+### MongoDB Atlas (free cluster)
+
+1. Create a free account at https://www.mongodb.com/atlas.
+2. Create a free M0 cluster.
+3. Database Access → add a user (username + password).
+4. Network Access → allow `0.0.0.0/0` (Render IPs change).
+5. Connect → Drivers → copy the connection string and replace `<password>` with your user password. Set it as `MONGO_URL` in Render.
+6. Database name stays `canada_cv_maroc` (env `MONGO_DB`).
