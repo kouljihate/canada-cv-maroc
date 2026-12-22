@@ -62,22 +62,6 @@
     if (el) el.textContent = String(value);
   }
 
-  function wireVisitsModal() {
-    var modal = document.getElementById("visits-modal");
-    var badge = document.getElementById("visits-badge");
-    if (!modal || !badge) return;
-    function close() { modal.hidden = true; }
-    badge.addEventListener("click", function () { modal.hidden = false; });
-    var closeBtn = document.getElementById("visits-close");
-    if (closeBtn) closeBtn.addEventListener("click", close);
-    modal.addEventListener("click", function (event) {
-      if (event.target === modal) close();
-    });
-    document.addEventListener("keydown", function (event) {
-      if (event.key === "Escape" && !modal.hidden) close();
-    });
-  }
-
   function escapeHtml(text) {
     return String(text === undefined || text === null ? "" : text)
       .replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;")
@@ -161,9 +145,6 @@
     if (site.visits) {
       var summary = site.visits.summary || site.visits;
       setText("visit-count", summary.totalViews || 0);
-      setText("vs-total", summary.totalViews || 0);
-      setText("vs-unique", summary.uniqueVisitors || 0);
-      setText("vs-today", summary.todayViews || 0);
     }
 
     if (s.whatsappDigits && s.whatsappDigits !== CONFIG.whatsapp) { CONFIG.whatsapp = s.whatsappDigits; waChanged = true; }
@@ -265,7 +246,6 @@
 
   function init() {
     wireWhatsApp();
-    wireVisitsModal();
 
     document.querySelectorAll("[data-lang-option]").forEach(function (btn) {
       btn.addEventListener("click", function () {

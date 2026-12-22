@@ -3,6 +3,14 @@
 All notable changes to this project are documented here.
 Format based on Keep a Changelog. Versioning follows SemVer.
 
+## [1.15.0] — 2026-12-22
+
+### Changed
+
+- Home page: the visits badge is now a plain badge (not a button, not clickable). The popup, its CSS and its texts were removed. The badge shows only the total views from `/api/site`.
+- `/admin`: the visit log list has its own **Visitors** tab (Visiteurs / الزوار), with the limit selector (25 / 100 / 500 / 1000), **Reload log** and the table (date UTC, kind, IP, page, referrer, browser, language). The Admin tab now holds only the password form and System info.
+- Version 1.15.0 in `VERSION`, `content.py`, `portal/config.py`, `portal/docker-compose.yml`, `website/package.json`, `website/docker-compose.yml`, `website/Dockerfile`, `index.html`/`admin.html` (`?v=1.15.0`, footer badge `v1.15.0`) and READMEs. Website image `canada-cv-maroc-website:1.15.0` rebuilt and running on port 8080; portal image `canada-cv-maroc-portal:1.15.0` built but not started.
+
 ## [1.14.0] — 2026-12-22
 
 ### Added

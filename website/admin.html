@@ -6,7 +6,7 @@
   <meta name="robots" content="noindex, nofollow" />
   <title>Admin — Canada CV Maroc</title>
   <link rel="icon" href="static/img/favicon.svg" type="image/svg+xml" />
-  <link rel="stylesheet" href="static/style/output.css?v=1.14.0" />
+  <link rel="stylesheet" href="static/style/output.css?v=1.15.0" />
   <style>
     * { box-sizing: border-box; }
     body.adm-body {
@@ -124,6 +124,7 @@
         <button type="button" data-tab="offers" data-i18n="a.tab.offers">Offers</button>
         <button type="button" data-tab="settings" data-i18n="a.tab.settings">Settings</button>
         <button type="button" data-tab="emails" data-i18n="a.tab.emails">Emails</button>
+        <button type="button" data-tab="visitors" data-i18n="a.tab.visitors">Visitors</button>
         <button type="button" data-tab="admin" data-i18n="a.tab.admin">Admin</button>
       </nav>
 
@@ -229,25 +230,7 @@
         </div>
       </div>
 
-      <div id="tab-admin" class="adm-panel" hidden>
-        <div class="adm-card">
-          <h2 data-i18n="a.pass.title">Change admin password</h2>
-          <form id="pass-form" autocomplete="off" class="adm-grid2">
-            <label class="adm-field"><span data-i18n="a.pass.current">Current password</span>
-              <input id="pass-current" type="password" required />
-            </label>
-            <label class="adm-field"><span data-i18n="a.pass.new">New password (at least 6 characters)</span>
-              <input id="pass-new" type="password" required minlength="6" />
-            </label>
-            <label class="adm-field"><span data-i18n="a.pass.repeat">Repeat new password</span>
-              <input id="pass-repeat" type="password" required minlength="6" />
-            </label>
-            <div class="adm-actions adm-span2">
-              <button class="adm-btn adm-btn-primary" type="submit" data-i18n="a.pass.btn">Change password</button>
-            </div>
-            <p id="pass-msg" class="adm-msg adm-span2" hidden></p>
-          </form>
-        </div>
+      <div id="tab-visitors" class="adm-panel" hidden>
         <div class="adm-card">
           <h2 data-i18n="a.visits.title">Visit log</h2>
           <p id="adm-visits-summary" class="adm-muted"></p>
@@ -271,6 +254,27 @@
           </div>
           <p class="adm-muted" style="margin-top:0.6rem;" data-i18n="a.visits.note">Only the logged-in admin sees this list. Full log file: data/visits.log (one JSON line per visit: datetime UTC, IP, page, referrer, browser, language).</p>
         </div>
+      </div>
+
+      <div id="tab-admin" class="adm-panel" hidden>
+        <div class="adm-card">
+          <h2 data-i18n="a.pass.title">Change admin password</h2>
+          <form id="pass-form" autocomplete="off" class="adm-grid2">
+            <label class="adm-field"><span data-i18n="a.pass.current">Current password</span>
+              <input id="pass-current" type="password" required />
+            </label>
+            <label class="adm-field"><span data-i18n="a.pass.new">New password (at least 6 characters)</span>
+              <input id="pass-new" type="password" required minlength="6" />
+            </label>
+            <label class="adm-field"><span data-i18n="a.pass.repeat">Repeat new password</span>
+              <input id="pass-repeat" type="password" required minlength="6" />
+            </label>
+            <div class="adm-actions adm-span2">
+              <button class="adm-btn adm-btn-primary" type="submit" data-i18n="a.pass.btn">Change password</button>
+            </div>
+            <p id="pass-msg" class="adm-msg adm-span2" hidden></p>
+          </form>
+        </div>
         <div class="adm-card">
           <h2 data-i18n="a.sys.title">System</h2>
           <dl class="adm-info" id="sys-info"></dl>
@@ -281,7 +285,7 @@
 
   <div id="toast" class="adm-toast" hidden></div>
 
-  <script src="static/js/admin-i18n.js?v=1.14.0"></script>
-  <script src="static/js/admin.js?v=1.14.0"></script>
+  <script src="static/js/admin-i18n.js?v=1.15.0"></script>
+  <script src="static/js/admin.js?v=1.15.0"></script>
 </body>
 </html>

@@ -180,7 +180,7 @@
   }
 
   function selectTab(name) {
-    ["offers", "settings", "emails", "admin"].forEach(function (tab) {
+    ["offers", "settings", "emails", "visitors", "admin"].forEach(function (tab) {
       $("tab-" + tab).hidden = tab !== name;
     });
     document.querySelectorAll("#adm-tabs button").forEach(function (btn) {
