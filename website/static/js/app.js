@@ -9,8 +9,8 @@
 
   // Edit these 3 lines to change the contact.
   var CONFIG = {
-    whatsapp: "2127996693",
-    whatsappDisplay: "+212 7 996693",
+    whatsapp: "212711996693",
+    whatsappDisplay: "+212 7 11996693",
     prefilled: "Canada",
   };
 

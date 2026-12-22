@@ -12,7 +12,7 @@ Personalization (edit these lines only):
 - PAYMENT_METHODS: your real RIB / Cash Plus / WafaCash / Orange Money details.
 """
 
-VERSION = "1.8.2"
+VERSION = "1.8.3"
 
 # ---------------------------------------------------------------------------
 # 0. PROFILE (edit here to change the whole app)
@@ -20,9 +20,7 @@ VERSION = "1.8.2"
 
 BRAND_NAME = "Canada CV Maroc"
 
-# NOTE: this number has 7 digits after +212. A Moroccan mobile number has
-# 9 digits (e.g. +212 7 12 34 56 78). Add the 2 missing digits here.
-WHATSAPP_NUMBER = "+212 7 996693"
+WHATSAPP_NUMBER = "+212 7 11996693"  # 9 digits after +212 (complete)
 WHATSAPP_DIGITS = "".join(c for c in WHATSAPP_NUMBER if c.isdigit())
 WHATSAPP_LINK = f"https://wa.me/{WHATSAPP_DIGITS}"
 NUMBER_IS_COMPLETE = len(WHATSAPP_DIGITS) == 12  # 212 + 9 digits

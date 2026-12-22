@@ -3,6 +3,15 @@
 All notable changes to this project are documented here.
 Format based on Keep a Changelog. Versioning follows SemVer.
 
+## [1.8.3] — 2026-12-22
+
+### Changed
+
+- Docker: the portal container `canada-cv-maroc-portal` (port 8081) is removed. Only the website stays up on port 8080. Portal code, image `1.8.1` and data volume `portal_portal_data` are kept.
+- WhatsApp number completed to `+212 7 11996693` (`212711996693`) in the website (`index.html`, `app.js`), `content.py`, `portal/config.py` and both READMEs. All WhatsApp links on the website use the new number.
+- Footer version badge now shows `v1.8.3`; `index.html` loads `output.css`, `i18n.js` and `app.js` with `?v=1.8.3`.
+- `VERSION`, `content.py`, `website/package.json` and `website/docker-compose.yml` set to 1.8.3; website image rebuilt.
+
 ## [1.8.2] — 2026-12-22
 
 ### Changed

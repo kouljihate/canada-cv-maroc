@@ -44,7 +44,7 @@ cp .env.example .env          # set ADMIN_USERNAME and ADMIN_PASSWORD
 PORTAL_URL=http://127.0.0.1:8081 docker compose up -d --build
 ```
 
-- Container: `canada-cv-maroc-portal` · image `canada-cv-maroc-portal:1.8.1` · port 8081 → 8501.
+- **Not running now:** the portal container `canada-cv-maroc-portal` (port 8081) was removed from Docker on 2026-12-22. Only the website runs, on port 8080. Portal code, image `canada-cv-maroc-portal:1.8.1` and data volume `portal_portal_data` are kept; the commands above start it again.
 - Admin account is created on first start from `ADMIN_USERNAME` / `ADMIN_PASSWORD` (defaults `admin` / `admin123`). Change the password in the admin panel before you publish; the panel shows a warning while the default password is active.
 - Edit `portal/config.py` when you have real values: `WHATSAPP_DIGITS` (needs 9 digits after 212), `PAYMENT_METHODS` (RIB / Cash Plus / WafaCash / Orange Money), `PORTAL_URL` (public address used in WhatsApp messages).
 - Local run without Docker:
@@ -154,7 +154,7 @@ To change anything, edit the `0. PROFILE` block at the top of `content.py`:
 
 ```python
 BRAND_NAME = "Canada CV Maroc"
-WHATSAPP_NUMBER = "+212 7 996693"   # needs 9 digits after +212
+WHATSAPP_NUMBER = "+212 7 11996693"  # 9 digits after +212 (complete)
 TARGET_AREA = "All Morocco — 18–35, men and women"
 ADS_BUDGET = "100 DH in month 1"
 PAYMENT_METHODS = {"CIH Bank": ..., "Attijari": ..., "Cash Plus": ..., "WafaCash": ..., "Orange Money": ...}
@@ -162,7 +162,6 @@ PAYMENT_METHODS = {"CIH Bank": ..., "Attijari": ..., "Cash Plus": ..., "WafaCash
 
 ## Current placeholders to personalize
 
-- WhatsApp number: `+212 7 996693` has 7 digits after +212. A Moroccan mobile number has 9. Add the 2 missing digits.
 - Real payment details: CIH RIB, Attijari RIB, Cash Plus (name + phone), WafaCash (name + phone), Orange Money number
 - Google Form link (`[LINK HERE]`)
 - Screenshots of your first deliveries (proof on the page)
