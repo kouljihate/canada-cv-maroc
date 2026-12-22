@@ -3,12 +3,12 @@ services:
     build:
       context: .
       dockerfile: Dockerfile
-    image: canada-cv-maroc-website:1.17.0
+    image: canada-cv-maroc-website:1.18.0
     container_name: canada-cv-maroc-website
     ports:
       - "8080:80"
     environment:
-      APP_VERSION: "1.17.0"
+      APP_VERSION: "1.18.0"
       SITE_DATA_PATH: /app/data/site.json
       ADMIN_USERNAME: ${ADMIN_USERNAME:-admin}
       ADMIN_PASSWORD: ${ADMIN_PASSWORD:-admin123}

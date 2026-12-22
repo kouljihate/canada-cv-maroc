@@ -78,7 +78,7 @@ docker compose up -d --build     # build the image and start it
 | `docker compose down` | Stop and remove the container |
 | `docker compose restart` | Restart after a rebuild |
 
-- Container name: `canada-cv-maroc-website` · image: `canada-cv-maroc-website:1.17.0`
+- Container name: `canada-cv-maroc-website` · image: `canada-cv-maroc-website:1.18.0`
 - Port: `8080` on your computer → `80` in the container.
 - The image is `python:3.12-slim` and runs `python server.py`. It serves the home page, `/static/`, `/admin` and the JSON API. Data is kept in the Docker volume `website_data` (`/app/data/site.json`), so it survives rebuilds.
 - A health check calls `/health` every 30 s.

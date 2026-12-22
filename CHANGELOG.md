@@ -3,6 +3,13 @@
 All notable changes to this project are documented here.
 Format based on Keep a Changelog. Versioning follows SemVer.
 
+## [1.18.0] — 2026-12-22
+
+### Changed
+
+- `/admin`: the tab row (Offers, Settings, Emails, Visitors, Admin) is centered in its row with `justify-content: center` on `.adm-tabs` (same look, same fonts).
+- Version 1.18.0 in `VERSION`, `content.py`, `portal/config.py`, `portal/docker-compose.yml`, `website/package.json`, `website/docker-compose.yml`, `website/Dockerfile`, `index.html`/`admin.html` (`?v=1.18.0`, footer badge `v1.18.0`) and READMEs. Website image `canada-cv-maroc-website:1.18.0` rebuilt and running on port 8080; portal image `canada-cv-maroc-portal:1.18.0` built but not started.
+
 ## [1.17.0] — 2026-12-22
 
 ### Added
