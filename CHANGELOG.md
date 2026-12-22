@@ -3,6 +3,19 @@
 All notable changes to this project are documented here.
 Format based on Keep a Changelog. Versioning follows SemVer.
 
+## [2.0.0] — 2026-12-22
+
+### Removed
+
+- Root Streamlit toolkit: `app.py`, `content.py`, `requirements.txt` and `.devcontainer/`. The website is now the only web app in the repo.
+- Customer portal: the whole `portal/` directory (Streamlit app, config, database, doc generator, Docker files, static assets).
+
+### Changed
+
+- `README.md` rewritten for the single website app (Docker on port 8080, local run, project structure, content rules). Removed all Streamlit and portal instructions.
+- `.gitignore` no longer references the portal data folder.
+- Version bumped to 2.0.0 in `VERSION`, `website/package.json`, `website/docker-compose.yml`, `website/Dockerfile`, `index.html` / `admin.html` (`?v=2.0.0`, footer badge `v2.0.0`) and `website/README.md`. Website image `canada-cv-maroc-website:2.0.0` rebuilt and running on port 8080.
+
 ## [1.20.0] — 2026-12-22
 
 ### Added

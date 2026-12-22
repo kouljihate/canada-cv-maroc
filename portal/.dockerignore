@@ -1,6 +1,0 @@
-data/
-__pycache__/
-*.py[cod]
-.env
-.streamlit/secrets.toml
-*.log
