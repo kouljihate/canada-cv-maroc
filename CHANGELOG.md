@@ -3,6 +3,15 @@
 All notable changes to this project are documented here.
 Format based on Keep a Changelog. Versioning follows SemVer.
 
+## [2.1.0] — 2026-12-22
+
+### Added
+
+- Root Streamlit app `app.py` (home page, packs, request form, admin area, settings, offers, emails, requests, dashboard stats) using MongoDB Atlas.
+- `.streamlit/secrets.toml.example` for Streamlit Cloud secrets.
+- `requirements.txt` for Streamlit Cloud.
+- Version 2.1.0.
+
 ## [2.0.2] — 2026-12-22
 
 ### Changed
