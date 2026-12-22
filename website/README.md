@@ -22,13 +22,13 @@ Fonts, CSS, images and scripts are all local. A private admin area is available 
 
 ```
 website/
-├── server.py                   # Site server + admin API (Python standard library)
+├── server.py                   # Site server + admin API + request form API (pymongo for MongoDB)
 ├── index.html                  # Page markup (English base text + data-i18n keys)
 ├── admin.html                  # Private admin page (served at /admin)
 ├── package.json                # Build scripts (Tailwind CLI + daisyUI)
 ├── package-lock.json
 ├── Dockerfile                  # python:3.12-slim image
-├── docker-compose.yml          # One service on port 8080 + website_data volume
+├── docker-compose.yml          # One service on port 8080 + website_data volume (uses local MongoDB on the host)
 ├── .env.example                # ADMIN_USERNAME, ADMIN_PASSWORD, SMTP_*
 ├── .dockerignore
 ├── README.md
@@ -78,7 +78,7 @@ docker compose up -d --build     # build the image and start it
 | `docker compose down` | Stop and remove the container |
 | `docker compose restart` | Restart after a rebuild |
 
-- Container name: `canada-cv-maroc-website` · image: `canada-cv-maroc-website:1.16.0`
+- Container name: `canada-cv-maroc-website` · image: `canada-cv-maroc-website:1.17.0`
 - Port: `8080` on your computer → `80` in the container.
 - The image is `python:3.12-slim` and runs `python server.py`. It serves the home page, `/static/`, `/admin` and the JSON API. Data is kept in the Docker volume `website_data` (`/app/data/site.json`), so it survives rebuilds.
 - A health check calls `/health` every 30 s.
@@ -94,6 +94,15 @@ npm run build:css    # writes static/style/output.css
 ```
 
 `npm run watch:css` rebuilds on every save.
+
+## Request form (home page)
+
+- A form sits on the home page, just before **Packs** (`#request`). Fields: Full name, Email, Phone (WhatsApp), CV file (PDF, DOC or DOCX, max 4 MB).
+- Texts exist in the 5 language modes (English in `index.html`, French and Arabic in `static/js/i18n.js` with keys `req.*`).
+- The form posts JSON to `POST /api/requests` (`name`, `email`, `phone`, `cvName`, `cvType`, `cvData` as base64, `language`). The server checks the fields and saves one document in the local MongoDB collection `requests` (database `canada_cv_maroc`): `createdAt`, `name`, `email`, `phone`, `cv` (`filename`, `contentType`, `size`, `sha256`, `data`), `ip`, `language`, `userAgent`. The CV file is stored inside the document (max 4 MB).
+- The data goes to the local MongoDB (`mongod`) that runs on the host at `127.0.0.1:27017`. The website container connects to `host.docker.internal:27017` (env `MONGO_URL`, default `mongodb://host.docker.internal:27017`; `MONGO_DB` default `canada_cv_maroc`; `MONGO_COLLECTION` default `requests`). Set `MONGO_URL` in `.env` to use another MongoDB.
+- If MongoDB is down, the form shows an error and asks to try again. Check documents with: `docker exec -it canada-cv-maroc-website python -c "import os,pymongo; c=pymongo.MongoClient(os.environ['MONGO_URL']); print(list(c[os.environ['MONGO_DB']][os.environ['MONGO_COLLECTION']].find({}, {'cv': 0}).sort('_id', -1).limit(10)))"`.
+- Local run without Docker: start a MongoDB on `127.0.0.1:27017` and run `pip install pymongo`.
 
 ## Admin area (`/admin`)
 

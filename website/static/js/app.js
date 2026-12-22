@@ -109,6 +109,12 @@
         .join("");
     });
 
+    document.querySelectorAll("[data-i18n-placeholder]").forEach(function (el) {
+      var key = el.dataset.i18nPlaceholder;
+      if (el.dataset.enPh === undefined) el.dataset.enPh = el.getAttribute("placeholder") || "";
+      el.setAttribute("placeholder", translate(key, primary, el.dataset.enPh));
+    });
+
     document.querySelectorAll("[data-lang-option]").forEach(function (btn) {
       btn.classList.toggle("active", btn.dataset.langOption === conf.id);
     });
@@ -132,6 +138,108 @@
     });
     document.querySelectorAll("[data-wa-number]").forEach(function (el) {
       el.textContent = CONFIG.whatsappDisplay;
+    });
+  }
+
+  // Request form: Full name, Email, Phone, CV file. Posted to /api/requests (MongoDB).
+  var REQUEST_EN = {
+    "req.btn": "Send request",
+    "req.needName": "Write your full name.",
+    "req.needEmail": "Write a valid email address.",
+    "req.needPhone": "Write a valid phone number.",
+    "req.needCv": "Upload your CV as PDF, DOC or DOCX.",
+    "req.cvTooBig": "Your CV file is too big. Maximum 4 MB.",
+    "req.sending": "Sending...",
+    "req.fail": "We could not send your request. Check your connection and try again.",
+    "req.ok": "Thank you. We received your request. We will contact you soon.",
+  };
+  var REQUEST_MAX_BYTES = 4 * 1024 * 1024;
+
+  function wireRequestForm() {
+    var form = document.getElementById("request-form");
+    if (!form) return;
+    var msg = document.getElementById("req-msg");
+    var btn = document.getElementById("req-submit");
+    var fileInput = document.getElementById("req-cv");
+
+    function t(key) {
+      var primary = String(html.dataset.lang || "en").split("-")[0];
+      var fallback = REQUEST_EN[key] || "";
+      if (primary === "en") return fallback;
+      var value = dict(primary)[key];
+      return value === undefined ? fallback : value;
+    }
+
+    function show(text, kind) {
+      if (!msg) return;
+      msg.textContent = text;
+      msg.className = "req-msg is-" + kind;
+      msg.hidden = false;
+    }
+
+    function readBase64(file) {
+      return new Promise(function (resolve, reject) {
+        var reader = new FileReader();
+        reader.onload = function () {
+          var result = String(reader.result || "");
+          resolve(result.indexOf(",") >= 0 ? result.split(",").slice(1).join(",") : result);
+        };
+        reader.onerror = function () { reject(new Error("read")); };
+        reader.readAsDataURL(file);
+      });
+    }
+
+    form.addEventListener("submit", function (event) {
+      event.preventDefault();
+      var name = (document.getElementById("req-name").value || "").trim();
+      var email = (document.getElementById("req-email").value || "").trim();
+      var phone = (document.getElementById("req-phone").value || "").trim();
+      var file = fileInput && fileInput.files ? fileInput.files[0] : null;
+
+      if (name.length < 2) { show(t("req.needName"), "err"); return; }
+      if (!/^[^@\s]+@[^@\s]+\.[A-Za-z]{2,}$/.test(email)) { show(t("req.needEmail"), "err"); return; }
+      var digits = phone.replace(/\D/g, "");
+      if (digits.length < 6 || digits.length > 20) { show(t("req.needPhone"), "err"); return; }
+      if (!file || !/\.(pdf|doc|docx)$/i.test(file.name || "")) { show(t("req.needCv"), "err"); return; }
+      if (file.size > REQUEST_MAX_BYTES) { show(t("req.cvTooBig"), "err"); return; }
+
+      if (btn) btn.disabled = true;
+      show(t("req.sending"), "info");
+      readBase64(file)
+        .then(function (b64) {
+          return fetch("/api/requests", {
+            method: "POST",
+            headers: { "Content-Type": "application/json" },
+            body: JSON.stringify({
+              name: name,
+              email: email,
+              phone: phone,
+              cvName: file.name,
+              cvType: file.type || "",
+              cvData: b64,
+              language: html.dataset.lang || "en",
+            }),
+          });
+        })
+        .then(function (res) {
+          return res.json().catch(function () { return {}; }).then(function (body) {
+            return { ok: res.ok, body: body };
+          });
+        })
+        .then(function (result) {
+          if (result.ok && result.body && result.body.ok) {
+            form.reset();
+            show(t("req.ok"), "ok");
+          } else {
+            show(t("req.fail"), "err");
+          }
+        })
+        .catch(function () {
+          show(t("req.fail"), "err");
+        })
+        .then(function () {
+          if (btn) btn.disabled = false;
+        });
     });
   }
 
@@ -246,6 +354,7 @@
 
   function init() {
     wireWhatsApp();
+    wireRequestForm();
 
     document.querySelectorAll("[data-lang-option]").forEach(function (btn) {
       btn.addEventListener("click", function () {

@@ -557,6 +557,58 @@ body {
 .cta-number { position: relative; font-size: 0.9rem; font-weight: 600; color: rgba(255, 253, 248, 0.82); }
 .cta-panel .btn-gold { position: relative; }
 
+/* Request form (home page, before the packs) */
+.req-form {
+  padding: 1.8rem 1.6rem;
+  border-radius: 1.9rem;
+  background: linear-gradient(170deg, #FFFFFF 0%, #FFFBF4 100%);
+  border: 1px solid rgba(200, 16, 46, 0.1);
+  box-shadow: 0 26px 60px -40px rgba(61, 51, 46, 0.5);
+}
+.req-grid { display: grid; gap: 1rem; grid-template-columns: repeat(auto-fit, minmax(240px, 1fr)); }
+.req-field { display: grid; gap: 0.35rem; font-size: 0.85rem; font-weight: 600; color: rgba(61, 51, 46, 0.8); }
+.req-field input {
+  width: 100%;
+  font-family: inherit;
+  font-size: 0.93rem;
+  color: #3D332E;
+  padding: 0.65rem 0.8rem;
+  border-radius: 0.9rem;
+  border: 1.5px solid rgba(200, 16, 46, 0.18);
+  background: #FFFFFF;
+  outline: none;
+}
+.req-field input[type="file"] { padding: 0.5rem 0.6rem; cursor: pointer; }
+.req-field input[type="file"]::file-selector-button {
+  font-family: inherit;
+  font-weight: 700;
+  font-size: 0.82rem;
+  color: #FFFDF8;
+  background: linear-gradient(135deg, #E11D3A, #9F0C24);
+  border: 0;
+  border-radius: 999px;
+  padding: 0.42rem 0.95rem;
+  margin-inline-end: 0.7rem;
+  cursor: pointer;
+}
+.req-field input:focus { border-color: #C8102E; box-shadow: 0 0 0 3px rgba(200, 16, 46, 0.12); }
+.req-actions { display: flex; justify-content: center; margin-top: 1.4rem; }
+.req-btn { border: 0; cursor: pointer; font-family: inherit; font-size: 0.95rem; padding: 0.8rem 2.2rem; }
+.req-btn:disabled { opacity: 0.6; cursor: not-allowed; }
+.req-msg {
+  margin: 1rem auto 0;
+  max-width: 34rem;
+  text-align: center;
+  font-size: 0.9rem;
+  font-weight: 600;
+  padding: 0.65rem 0.9rem;
+  border-radius: 0.9rem;
+}
+.req-msg.is-ok { color: #15803d; background: rgba(22, 163, 74, 0.12); }
+.req-msg.is-err { color: #9F0C24; background: rgba(200, 16, 46, 0.08); }
+.req-msg.is-info { color: #9F0C24; background: rgba(242, 193, 78, 0.2); }
+.req-note { margin-top: 1rem; }
+
 /* Footer */
 .site-footer {
   background: linear-gradient(180deg, #2E2420 0%, #1F1715 100%);

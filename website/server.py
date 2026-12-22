@@ -16,6 +16,7 @@ import hmac
 import json
 import mimetypes
 import os
+import re
 import secrets
 import smtplib
 import sys
@@ -34,6 +35,16 @@ DATA_DIR = os.path.dirname(DATA_PATH) or BASE_DIR
 VISITS_LOG = os.path.join(DATA_DIR, "visits.log")
 STATS_PATH = os.path.join(DATA_DIR, "stats.json")
 STATS_LOCK = threading.Lock()
+# MongoDB for the request form on the home page (name, email, phone, CV file).
+MONGO_URL = os.environ.get("MONGO_URL") or "mongodb://127.0.0.1:27017"
+MONGO_DB = os.environ.get("MONGO_DB") or "canada_cv_maroc"
+MONGO_COLLECTION = os.environ.get("MONGO_COLLECTION") or "requests"
+CV_MAX_BYTES = 4 * 1024 * 1024
+CV_EXTENSIONS = (".pdf", ".doc", ".docx")
+REQUEST_BODY_LIMIT = 7_000_000
+EMAIL_RE = re.compile(r"^[^@\s]+@[^@\s]+\.[A-Za-z]{2,}$")
+_MONGO_CLIENT = None
+_MONGO_LOCK = threading.Lock()
 PORT = int(os.environ.get("PORT", "8080"))
 HOST = os.environ.get("HOST", "0.0.0.0")
 VERSION = os.environ.get("APP_VERSION", "dev")
@@ -225,6 +236,75 @@ def sanitize_emails(raw, current):
                 }
             )
     return out
+
+
+def mongo_collection():
+    """Return the requests collection (pymongo is imported only when needed)."""
+    global _MONGO_CLIENT
+    from pymongo import MongoClient
+
+    with _MONGO_LOCK:
+        if _MONGO_CLIENT is None:
+            _MONGO_CLIENT = MongoClient(MONGO_URL, serverSelectionTimeoutMS=3000)
+        return _MONGO_CLIENT[MONGO_DB][MONGO_COLLECTION]
+
+
+def reset_mongo_client():
+    global _MONGO_CLIENT
+    with _MONGO_LOCK:
+        if _MONGO_CLIENT is not None:
+            try:
+                _MONGO_CLIENT.close()
+            except Exception:  # noqa: BLE001 - ignore close errors
+                pass
+            _MONGO_CLIENT = None
+
+
+def parse_request(body):
+    """Check the request form fields. Returns (document, error message)."""
+    if not isinstance(body, dict):
+        return None, "Invalid request."
+    name = clean_text(body.get("name"), 120).strip()
+    email = clean_text(body.get("email"), 200).strip().lower()
+    phone = clean_text(body.get("phone"), 40).strip()
+    if len(name) < 2:
+        return None, "Write your full name."
+    if not EMAIL_RE.match(email):
+        return None, "Write a valid email address."
+    digits = "".join(ch for ch in phone if ch.isdigit())
+    if len(digits) < 6 or len(digits) > 20 or any(ch not in "+0123456789 -()" for ch in phone):
+        return None, "Write a valid phone number."
+    filename = clean_text(body.get("cvName"), 200).strip().replace("\\", "/").split("/")[-1][:200]
+    if not filename.lower().endswith(CV_EXTENSIONS):
+        return None, "Upload your CV as PDF, DOC or DOCX."
+    raw_b64 = body.get("cvData")
+    if not isinstance(raw_b64, str) or not raw_b64:
+        return None, "Upload your CV file."
+    if raw_b64.startswith("data:") and "," in raw_b64:
+        raw_b64 = raw_b64.split(",", 1)[1]
+    try:
+        cv_bytes = base64.b64decode(raw_b64, validate=True)
+    except ValueError:
+        return None, "The CV file could not be read."
+    if not cv_bytes:
+        return None, "The CV file is empty."
+    if len(cv_bytes) > CV_MAX_BYTES:
+        return None, "The CV file is too big (4 MB maximum)."
+    contentType = clean_text(body.get("cvType"), 100).strip() or mimetypes.guess_type(filename)[0] or "application/octet-stream"
+    doc = {
+        "createdAt": now_iso(),
+        "name": name,
+        "email": email,
+        "phone": phone,
+        "cv": {
+            "filename": filename,
+            "contentType": contentType,
+            "size": len(cv_bytes),
+            "sha256": hashlib.sha256(cv_bytes).hexdigest(),
+            "data": cv_bytes,
+        },
+    }
+    return doc, None
 
 
 def load_data():
@@ -633,6 +713,26 @@ class Handler(BaseHTTPRequestHandler):
     def do_POST(self):
         path = urllib.parse.urlparse(self.path).path.rstrip("/") or "/"
         data = load_data()
+
+        if path == "/api/requests":
+            # Public request form on the home page. Saved in MongoDB.
+            body = self.read_body(limit=REQUEST_BODY_LIMIT)
+            if body is None:
+                return self.send_json({"error": "The form data is missing, not valid or too big."}, 400)
+            doc, error = parse_request(body)
+            if error:
+                return self.send_json({"error": error}, 400)
+            doc["language"] = clean_text(body.get("language"), 20).strip()
+            doc["ip"] = self.client_ip()
+            doc["userAgent"] = clean_text(self.headers.get("User-Agent", ""), 300)
+            try:
+                result = mongo_collection().insert_one(doc)
+            except Exception as exc:  # noqa: BLE001 - report any database error
+                reset_mongo_client()
+                sys.stdout.write("[%s] request save failed: %s\n" % (now_iso(), exc))
+                sys.stdout.flush()
+                return self.send_json({"error": "The database is not available. Try again later."}, 503)
+            return self.send_json({"ok": True, "id": str(result.inserted_id)}, 201)
 
         if path == "/admin/api/login":
             body = self.read_body() or {}

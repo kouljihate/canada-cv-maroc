@@ -3,6 +3,17 @@
 All notable changes to this project are documented here.
 Format based on Keep a Changelog. Versioning follows SemVer.
 
+## [1.17.0] — 2026-12-22
+
+### Added
+
+- Home page: new **request form** section before **Packs** (`#request`): Full name, Email, Phone (WhatsApp), Upload CV (PDF, DOC or DOCX, max 4 MB). Texts in the 5 language modes (`req.*` keys in `i18n.js`; `data-i18n-placeholder` support added to `app.js`). Client checks + server checks.
+- `POST /api/requests` in `server.py`: checks the fields, reads the CV (base64), and saves one document in MongoDB: `createdAt`, `name`, `email`, `phone`, `cv` (filename, contentType, size, sha256, data), `ip`, `language`, `userAgent`. Returns 201 with the id, 400 for bad input, 503 when MongoDB is down.
+- Saved in the local MongoDB already running on the host (`127.0.0.1:27017`). `website/docker-compose.yml`: env `MONGO_URL` (default `mongodb://host.docker.internal:27017`), `MONGO_DB` (`canada_cv_maroc`), `MONGO_COLLECTION` (`requests`), and `extra_hosts: host.docker.internal:host-gateway`. No new database container was added.
+- `Dockerfile` installs `pymongo` (with `--no-cache-dir`).
+- New styles in `modern.css` for the form (`.req-*`); `output.css` rebuilt.
+- Version 1.17.0 in `VERSION`, `content.py`, `portal/config.py`, `portal/docker-compose.yml`, `website/package.json`, `website/docker-compose.yml`, `website/Dockerfile`, `index.html`/`admin.html` (`?v=1.17.0`, footer badge `v1.17.0`) and READMEs. Website image `canada-cv-maroc-website:1.17.0` rebuilt and running on port 8080; portal image `canada-cv-maroc-portal:1.17.0` built but not started.
+
 ## [1.16.0] — 2026-12-22
 
 ### Changed

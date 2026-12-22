@@ -1,17 +1,17 @@
 FROM python:3.12-slim
 
-# Website + admin area. Python standard library only (no pip install needed).
+# Website + admin area. Standard library + pymongo (request form stored in MongoDB).
 ENV PYTHONDONTWRITEBYTECODE=1 \
     PYTHONUNBUFFERED=1 \
     PORT=80 \
-    APP_VERSION=1.16.0 \
+    APP_VERSION=1.17.0 \
     SITE_DATA_PATH=/app/data/site.json
 
 WORKDIR /app
 
 COPY server.py admin.html index.html ./
 COPY static/ ./static/
-RUN mkdir -p /app/data
+RUN pip install --no-cache-dir "pymongo>=4.6,<5" && mkdir -p /app/data
 
 EXPOSE 80
 
