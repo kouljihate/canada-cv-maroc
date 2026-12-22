@@ -3,6 +3,13 @@
 All notable changes to this project are documented here.
 Format based on Keep a Changelog. Versioning follows SemVer.
 
+## [1.19.0] — 2026-12-22
+
+### Added
+
+- Home page menu: new **Request** link (`#request`) at the start of the top menu, before **Packs**, to jump to the request form. Texts: EN `Request`, FR `Demande` (`nav.request` in `i18n.js`), AR `الطلب`.
+- Version 1.19.0 in `VERSION`, `content.py`, `portal/config.py`, `portal/docker-compose.yml`, `website/package.json`, `website/docker-compose.yml`, `website/Dockerfile`, `index.html`/`admin.html` (`?v=1.19.0`, footer badge `v1.19.0`) and READMEs. Website image `canada-cv-maroc-website:1.19.0` rebuilt and running on port 8080; portal image `canada-cv-maroc-portal:1.19.0` built but not started.
+
 ## [1.18.0] — 2026-12-22
 
 ### Changed

@@ -4,6 +4,7 @@
  */
 window.I18N = {
   fr: {
+    "nav.request": "Demande",
     "nav.packs": "Offres",
     "nav.how": "Fonctionnement",
     "nav.rules": "Règles ATS",
@@ -132,6 +133,7 @@ window.I18N = {
   },
 
   ar: {
+    "nav.request": "الطلب",
     "nav.packs": "العروض",
     "nav.how": "كيف تعمل الخدمة",
     "nav.rules": "قواعد ATS",
