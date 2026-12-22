@@ -3,6 +3,15 @@
 All notable changes to this project are documented here.
 Format based on Keep a Changelog. Versioning follows SemVer.
 
+## [1.12.0] — 2026-12-22
+
+### Changed
+
+- Visit log list is now for the admin only. `/api/site` sends the counters only (no IP, no log rows); the public popup from the footer badge shows the counters and a note that the log is private.
+- New private endpoint `/admin/api/visits?limit=N` (1 to 1000, admin session required): counters, last N log lines and total logged lines.
+- `/admin` → **Admin** tab → **Visit log**: limit selector (25 / 100 / 500 / 1000), **Reload log** button, columns date (UTC), kind, IP, page, referrer, browser, language.
+- Version 1.12.0 in `VERSION`, `content.py`, `portal/config.py`, `portal/docker-compose.yml`, `website/package.json`, `website/docker-compose.yml`, `website/Dockerfile`, `index.html`/`admin.html` (`?v=1.12.0`, footer badge `v1.12.0`) and READMEs. Website image `canada-cv-maroc-website:1.12.0` rebuilt and running on port 8080; portal image `canada-cv-maroc-portal:1.12.0` built but not started.
+
 ## [1.11.0] — 2026-12-22
 
 ### Changed

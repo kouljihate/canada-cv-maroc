@@ -365,7 +365,7 @@ def public_site(data):
         "version": VERSION,
         "settings": data["settings"],
         "offers": data["offers"],
-        "visits": {"summary": stats_summary(), "recent": recent_visits(25)},
+        "visits": stats_summary(),
     }
 
 
@@ -585,6 +585,32 @@ class Handler(BaseHTTPRequestHandler):
         if path == "/admin/api/session":
             user = self.cookie_user(data)
             return self.send_json({"loggedIn": bool(user), "username": user or "", "version": VERSION})
+        if path == "/admin/api/visits":
+            user = self.require_admin(data)
+            if not user:
+                return
+            query = urllib.parse.parse_qs(urllib.parse.urlparse(self.path).query)
+            try:
+                limit = int(query.get("limit", ["100"])[0])
+            except (ValueError, TypeError):
+                limit = 100
+            limit = max(1, min(limit, 1000))
+            entries = recent_visits(limit)
+            total_lines = 0
+            try:
+                with open(VISITS_LOG, "r", encoding="utf-8") as fh:
+                    total_lines = sum(1 for _ in fh)
+            except OSError:
+                pass
+            return self.send_json(
+                {
+                    "summary": stats_summary(),
+                    "entries": entries,
+                    "shown": len(entries),
+                    "totalLogged": total_lines,
+                    "logFile": "data/visits.log",
+                }
+            )
         if path == "/admin/api/data":
             user = self.require_admin(data)
             if not user:

@@ -121,7 +121,7 @@ window.I18N = {
     "visits.referrer": "Source",
     "visits.browser": "Navigateur",
     "visits.language": "Langue",
-    "visits.note": "Les 25 dernières visites. Le journal complet reste sur le serveur.",
+    "visits.note": "Les compteurs sont publics. Le journal des visites (IP, date, page, navigateur) est visible seulement dans l'espace admin.",
     "visits.none": "Aucune visite pour le moment.",
   },
 
@@ -243,7 +243,7 @@ window.I18N = {
     "visits.referrer": "المصدر",
     "visits.browser": "المتصفح",
     "visits.language": "اللغة",
-    "visits.note": "آخر 25 زيارة. السجل الكامل يبقى على الخادم.",
+    "visits.note": "العدادات عامة. سجل الزيارات (IP، التاريخ، الصفحة، المتصفح) يظهر فقط في لوحة الإدارة.",
     "visits.none": "لا توجد زيارات بعد.",
   },
 };

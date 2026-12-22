@@ -62,27 +62,6 @@
     if (el) el.textContent = String(value);
   }
 
-  function renderVisits(recent) {
-    var body = document.getElementById("visits-list");
-    if (!body) return;
-    if (!recent.length) {
-      var empty = translate("visits.none", html.lang || "en", "No visits yet.");
-      body.innerHTML = '<tr><td colspan="6" class="visits-empty">' + escapeHtml(empty) + "</td></tr>";
-      return;
-    }
-    body.innerHTML = recent.map(function (v) {
-      var page = v.kind === "admin" ? "/admin" : ((v.path || "/") + (v.query ? "?" + v.query : ""));
-      return "<tr>" +
-        "<td>" + escapeHtml(v.at || "") + "</td>" +
-        "<td>" + escapeHtml(v.ip || "-") + "</td>" +
-        "<td>" + escapeHtml(page) + "</td>" +
-        '<td title="' + escapeHtml(v.referrer || "") + '">' + escapeHtml(v.referrer || "-") + "</td>" +
-        '<td title="' + escapeHtml(v.userAgent || "") + '">' + escapeHtml(v.userAgent || "-") + "</td>" +
-        "<td>" + escapeHtml(v.language || "-") + "</td>" +
-        "</tr>";
-    }).join("");
-  }
-
   function wireVisitsModal() {
     var modal = document.getElementById("visits-modal");
     var badge = document.getElementById("visits-badge");
@@ -185,7 +164,6 @@
       setText("vs-total", summary.totalViews || 0);
       setText("vs-unique", summary.uniqueVisitors || 0);
       setText("vs-today", summary.todayViews || 0);
-      renderVisits(site.visits.recent || []);
     }
 
     if (s.whatsappDigits && s.whatsappDigits !== CONFIG.whatsapp) { CONFIG.whatsapp = s.whatsappDigits; waChanged = true; }

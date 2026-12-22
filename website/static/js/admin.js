@@ -11,7 +11,7 @@
     offers: [],
     emails: { templates: [], contacts: [], log: [] },
     smtpConfigured: false,
-    visits: { summary: {}, recent: [] },
+    visits: { summary: {}, entries: [], shown: 0, totalLogged: 0 },
   };
 
   var SETTINGS_FIELDS = [
@@ -75,7 +75,8 @@
     state.offers = data.offers || [];
     state.emails = data.emails || { templates: [], contacts: [], log: [] };
     state.smtpConfigured = !!data.smtpConfigured;
-    state.visits = data.visits || { summary: {}, recent: [] };
+    var visitsData = data.visits || {};
+    state.visits = { summary: visitsData.summary || {}, entries: visitsData.recent || [], shown: 0, totalLogged: 0 };
 
     $("adm-version").textContent = "v" + data.version;
     $("login-view").hidden = true;
@@ -86,6 +87,7 @@
     renderSettings();
     renderEmails();
     renderSystem();
+    loadVisits();
   }
 
   function selectTab(name) {
@@ -344,8 +346,43 @@
 
   // ---------- system ----------
 
+  function renderVisitsAdmin() {
+    var visits = state.visits || {};
+    var summary = visits.summary || {};
+    var entries = visits.entries || [];
+    $("adm-visits-summary").textContent =
+      "Visits: " + (summary.totalViews || 0) +
+      " · Unique visitors: " + (summary.uniqueVisitors || 0) +
+      " · Today (UTC): " + (summary.todayViews || 0);
+    $("adm-visits-count").textContent =
+      "Showing " + entries.length + " of " + (visits.totalLogged || entries.length) + " log lines.";
+    $("adm-visits-list").innerHTML = entries.map(function (v) {
+      var page = v.kind === "admin" ? "/admin" : ((v.path || "/") + (v.query ? "?" + v.query : ""));
+      return '<tr><td>' + esc(v.at) + '</td><td>' + esc(v.kind === "admin" ? "admin" : "page") + '</td><td>' + esc(v.ip) +
+        '</td><td>' + esc(page) + '</td><td>' + esc(v.referrer || "-") + '</td><td>' + esc(v.userAgent || "-") +
+        '</td><td>' + esc(v.language || "-") + '</td></tr>';
+    }).join("") || '<tr><td colspan="7" class="adm-muted">No visits logged yet.</td></tr>';
+  }
+
+  function loadVisits() {
+    var sel = $("visits-limit");
+    var limit = sel ? sel.value : "100";
+    return api("/admin/api/visits?limit=" + encodeURIComponent(limit))
+      .then(function (data) {
+        state.visits = {
+          summary: data.summary || {},
+          entries: data.entries || [],
+          shown: data.shown || 0,
+          totalLogged: data.totalLogged || 0,
+        };
+        renderVisitsAdmin();
+        renderSystem();
+      })
+      .catch(function (err) { toast(err.message, false); });
+  }
+
   function renderSystem() {
-    var visits = state.visits || { summary: {}, recent: [] };
+    var visits = state.visits || {};
     var summary = visits.summary || {};
     var info = [
       ["Version", "v" + state.version],
@@ -361,17 +398,6 @@
     $("sys-info").innerHTML = info.map(function (row) {
       return '<dt>' + esc(row[0]) + '</dt><dd>' + esc(row[1]) + '</dd>';
     }).join("");
-
-    $("adm-visits-summary").textContent =
-      "Visits: " + (summary.totalViews || 0) +
-      " · Unique visitors: " + (summary.uniqueVisitors || 0) +
-      " · Today: " + (summary.todayViews || 0);
-
-    var recent = visits.recent || [];
-    $("adm-visits-list").innerHTML = recent.map(function (v) {
-      return '<tr><td>' + esc(v.at) + '</td><td>' + esc(v.ip) + '</td><td>' + esc(v.kind === "admin" ? "/admin" : (v.path || "/")) +
-        '</td><td>' + esc(v.referrer || "-") + '</td><td>' + esc(v.userAgent || "-") + '</td></tr>';
-    }).join("") || '<tr><td colspan="5" class="adm-muted">No visits logged yet.</td></tr>';
   }
 
   function changePassword(event) {
@@ -410,6 +436,8 @@
     $("ct-add").addEventListener("click", addContact);
     $("send-btn").addEventListener("click", sendNow);
     $("pass-form").addEventListener("submit", changePassword);
+    $("visits-reload").addEventListener("click", function () { loadVisits(); });
+    $("visits-limit").addEventListener("change", function () { loadVisits(); });
     $("btn-logout").addEventListener("click", function () {
       api("/admin/api/logout", { method: "POST" }).then(showLogin).catch(showLogin);
     });

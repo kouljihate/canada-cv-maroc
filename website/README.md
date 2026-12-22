@@ -78,7 +78,7 @@ docker compose up -d --build     # build the image and start it
 | `docker compose down` | Stop and remove the container |
 | `docker compose restart` | Restart after a rebuild |
 
-- Container name: `canada-cv-maroc-website` · image: `canada-cv-maroc-website:1.11.0`
+- Container name: `canada-cv-maroc-website` · image: `canada-cv-maroc-website:1.12.0`
 - Port: `8080` on your computer → `80` in the container.
 - The image is `python:3.12-slim` and runs `python server.py`. It serves the home page, `/static/`, `/admin` and the JSON API. Data is kept in the Docker volume `website_data` (`/app/data/site.json`), so it survives rebuilds.
 - A health check calls `/health` every 30 s.
@@ -109,8 +109,8 @@ Open `http://127.0.0.1:8080/admin` directly. No link points to it from the home 
 ## Visitors and visit log
 
 - The footer shows a `Visits: N` badge (Visites / الزيارات) on the right side, next to the version badge. The number is the total of home page views, read from `/api/site`.
-- Click the badge: a popup opens with the counters (total views, unique visitors, today) and the last 25 visits (date UTC, IP, page, referrer, browser, language). Close it with ×, the backdrop, or Esc.
-- The popup data is public through `/api/site` (no login). Raw IPs are visible to any visitor who clicks the badge; remove the IP column if you want to hide them.
+- Click the badge: a popup opens with the public counters only (total views, unique visitors, today). Close it with ×, the backdrop, or Esc.
+- The visit log list (date UTC, kind, IP, page, referrer, browser, language) is for the admin only: `/admin` → **Admin** tab → **Visit log**. Choose last 25 / 100 / 500 / 1000 lines and press **Reload log**. The endpoint `/admin/api/visits?limit=N` needs the admin session; `/api/site` no longer sends the log.
 - Every visit writes one JSON line to `data/visits.log` (Docker volume `website_data`, path `/app/data/visits.log`): datetime (UTC), `kind` (`page` for the home page, `admin` for `/admin`), IP, path, query, referrer, browser (`userAgent`) and language (`Accept-Language`).
 - Counters in `data/stats.json`: total views, unique visitors and views today (UTC). Unique visitors are counted with a random browser cookie (`ccm_vid`, 1 year). Only home page views are counted.
 - The **Admin** tab of `/admin` shows the summary and the last 25 log lines.
