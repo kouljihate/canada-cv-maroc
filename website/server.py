@@ -365,7 +365,7 @@ def public_site(data):
         "version": VERSION,
         "settings": data["settings"],
         "offers": data["offers"],
-        "visits": stats_summary(),
+        "visits": {"summary": stats_summary(), "recent": recent_visits(25)},
     }
 
 

@@ -57,6 +57,48 @@
     },
   ];
 
+  function setText(id, value) {
+    var el = document.getElementById(id);
+    if (el) el.textContent = String(value);
+  }
+
+  function renderVisits(recent) {
+    var body = document.getElementById("visits-list");
+    if (!body) return;
+    if (!recent.length) {
+      var empty = translate("visits.none", html.lang || "en", "No visits yet.");
+      body.innerHTML = '<tr><td colspan="6" class="visits-empty">' + escapeHtml(empty) + "</td></tr>";
+      return;
+    }
+    body.innerHTML = recent.map(function (v) {
+      var page = v.kind === "admin" ? "/admin" : ((v.path || "/") + (v.query ? "?" + v.query : ""));
+      return "<tr>" +
+        "<td>" + escapeHtml(v.at || "") + "</td>" +
+        "<td>" + escapeHtml(v.ip || "-") + "</td>" +
+        "<td>" + escapeHtml(page) + "</td>" +
+        '<td title="' + escapeHtml(v.referrer || "") + '">' + escapeHtml(v.referrer || "-") + "</td>" +
+        '<td title="' + escapeHtml(v.userAgent || "") + '">' + escapeHtml(v.userAgent || "-") + "</td>" +
+        "<td>" + escapeHtml(v.language || "-") + "</td>" +
+        "</tr>";
+    }).join("");
+  }
+
+  function wireVisitsModal() {
+    var modal = document.getElementById("visits-modal");
+    var badge = document.getElementById("visits-badge");
+    if (!modal || !badge) return;
+    function close() { modal.hidden = true; }
+    badge.addEventListener("click", function () { modal.hidden = false; });
+    var closeBtn = document.getElementById("visits-close");
+    if (closeBtn) closeBtn.addEventListener("click", close);
+    modal.addEventListener("click", function (event) {
+      if (event.target === modal) close();
+    });
+    document.addEventListener("keydown", function (event) {
+      if (event.key === "Escape" && !modal.hidden) close();
+    });
+  }
+
   function escapeHtml(text) {
     return String(text === undefined || text === null ? "" : text)
       .replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;")
@@ -138,8 +180,12 @@
     var waChanged = false;
 
     if (site.visits) {
-      var count = document.getElementById("visit-count");
-      if (count) count.textContent = String(site.visits.totalViews || 0);
+      var summary = site.visits.summary || site.visits;
+      setText("visit-count", summary.totalViews || 0);
+      setText("vs-total", summary.totalViews || 0);
+      setText("vs-unique", summary.uniqueVisitors || 0);
+      setText("vs-today", summary.todayViews || 0);
+      renderVisits(site.visits.recent || []);
     }
 
     if (s.whatsappDigits && s.whatsappDigits !== CONFIG.whatsapp) { CONFIG.whatsapp = s.whatsappDigits; waChanged = true; }
@@ -241,6 +287,7 @@
 
   function init() {
     wireWhatsApp();
+    wireVisitsModal();
 
     document.querySelectorAll("[data-lang-option]").forEach(function (btn) {
       btn.addEventListener("click", function () {

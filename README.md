@@ -44,7 +44,7 @@ cp .env.example .env          # set ADMIN_USERNAME and ADMIN_PASSWORD
 PORTAL_URL=http://127.0.0.1:8081 docker compose up -d --build
 ```
 
-- **Not running now:** the portal container `canada-cv-maroc-portal` (port 8081) was removed from Docker on 2026-12-22. Only the website runs, on port 8080. Portal code, image `canada-cv-maroc-portal:1.10.0` and data volume `portal_portal_data` are kept; the commands above start it again.
+- **Not running now:** the portal container `canada-cv-maroc-portal` (port 8081) was removed from Docker on 2026-12-22. Only the website runs, on port 8080. Portal code, image `canada-cv-maroc-portal:1.11.0` and data volume `portal_portal_data` are kept; the commands above start it again.
 - Admin account is created on first start from `ADMIN_USERNAME` / `ADMIN_PASSWORD` (defaults `admin` / `admin123`). Change the password in the admin panel before you publish; the panel shows a warning while the default password is active.
 - Edit `portal/config.py` when you have real values: `WHATSAPP_DIGITS` (needs 9 digits after 212), `PAYMENT_METHODS` (RIB / Cash Plus / WafaCash / Orange Money), `PORTAL_URL` (public address used in WhatsApp messages).
 - Local run without Docker:
