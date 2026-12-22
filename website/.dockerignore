@@ -4,3 +4,7 @@ Dockerfile
 docker-compose.yml
 .dockerignore
 npm-debug.log
+data/
+nginx.conf
+.env
+.env.example

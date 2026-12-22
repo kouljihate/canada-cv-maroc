@@ -3,6 +3,24 @@
 All notable changes to this project are documented here.
 Format based on Keep a Changelog. Versioning follows SemVer.
 
+## [1.9.0] — 2026-12-22
+
+### Added
+
+- Private admin area on `http://127.0.0.1:8080/admin` (not linked from the home page, `noindex`). Sign in with username and password (default `admin` / `admin123`, set with `ADMIN_USERNAME` / `ADMIN_PASSWORD`). Tabs:
+  - **Offers:** edit the 3 packs — name, price, currency, ribbon, featured card, button text, features list. Values saved here replace the pack texts on the home page in all languages.
+  - **Settings:** brand name, WhatsApp digits and shown number, pre-filled message, top badge, payment note, footer copyright line, website address.
+  - **Emails:** email templates (name, subject, body), contacts list, send with SMTP and last-send log. Sending needs `SMTP_HOST`, `SMTP_PORT`, `SMTP_USER`, `SMTP_PASS`, `SMTP_FROM` in `website/docker-compose.yml` or `.env`; without them the tab shows "SMTP is not configured".
+  - **Admin:** change password, system info (version, counts, SMTP status).
+- `website/server.py`: small server built on the Python standard library (no pip package). Serves `index.html`, `/static/*`, `admin.html`, and the JSON API: public `/api/site` (settings + offers) and private `/admin/api/*` (login, logout, settings, offers, emails, send, password). Passwords are stored as PBKDF2 hashes; sessions use an HMAC-signed HttpOnly cookie (12 h).
+- `website/admin.html` and `website/static/js/admin.js`: admin page and its logic (English UI).
+- Website Docker image is now `python:3.12-slim` with `website_data` volume (`/app/data/site.json`) instead of nginx. `website/nginx.conf` removed. New `website/.env.example`.
+- `app.js` reads `/api/site` on load and applies the admin values to the home page (contact links, badge, payment note, footer line, packs). Without the API (plain static hosting) the page stays as it is.
+
+### Changed
+
+- Version 1.9.0 in `VERSION`, `content.py`, `portal/config.py`, `portal/docker-compose.yml`, `website/package.json`, `website/docker-compose.yml`, `index.html` (`?v=1.9.0`, footer badge `v1.9.0`) and READMEs. Website image `canada-cv-maroc-website:1.9.0` rebuilt and running on port 8080; portal image `canada-cv-maroc-portal:1.9.0` built but not started.
+
 ## [1.8.4] — 2026-12-22
 
 ### Changed

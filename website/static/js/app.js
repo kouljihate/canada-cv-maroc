@@ -25,11 +25,50 @@
   var STORAGE_KEY = "ccm-lang";
   var html = document.documentElement;
 
+  // Values written by the admin area (/admin) override these texts in all languages.
+  var OVERRIDES = {};
+
+  var SETTINGS_DEFAULTS = {
+    brandName: "Canada CV Maroc",
+    whatsappDigits: "212711996693",
+    whatsappDisplay: "+212 7 11996693",
+    prefilled: "Canada",
+    heroBadge: "Canadian ATS CV · Delivered in under 24 h",
+    paymentNote: "Payment: CIH Bank, Attijari, Cash Plus, WafaCash, Orange Money. Delivery in under 24 h after payment.",
+    copyright: "© 2026 Canada CV Maroc",
+  };
+
+  // English texts of the packs in index.html (default offer data).
+  var PACK_META = [
+    {
+      id: "basic", name: "Basic", price: "149", currency: "DH", ribbon: "", featured: false,
+      cta: "Choose Basic", ctaKey: "b.cta", ribbonKey: "", featureKeys: ["b.f1", "b.f2", "b.f3"],
+      features: ["1-page Canadian ATS CV in French", "Clean layout, ready for job posts", "Delivered in under 24 h"],
+    },
+    {
+      id: "gold", name: "Gold", price: "349", currency: "DH", ribbon: "Best-seller", featured: true,
+      cta: "Choose Gold", ctaKey: "g.cta", ribbonKey: "g.badge", featureKeys: ["g.f1", "g.f2", "g.f3"],
+      features: ["Everything in Basic", "Cover letter (Lettre de motivation) in French", "Your CV sent to 200+ Canadian companies"],
+    },
+    {
+      id: "vip", name: "VIP", price: "599", currency: "DH", ribbon: "", featured: false,
+      cta: "Choose VIP", ctaKey: "v.cta", ribbonKey: "", featureKeys: ["v.f1", "v.f2", "v.f3", "v.f4"],
+      features: ["Everything in Gold", "Personal follow-up", "30 days of edits", "Interview preparation"],
+    },
+  ];
+
+  function escapeHtml(text) {
+    return String(text === undefined || text === null ? "" : text)
+      .replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;")
+      .replace(/"/g, "&quot;").replace(/'/g, "&#39;");
+  }
+
   function dict(lang) {
     return (window.I18N && window.I18N[lang]) || {};
   }
 
   function translate(key, lang, fallback) {
+    if (Object.prototype.hasOwnProperty.call(OVERRIDES, key)) return OVERRIDES[key];
     if (lang === "en") return fallback;
     var value = dict(lang)[key];
     return value === undefined ? fallback : value;
@@ -91,6 +130,110 @@
     });
   }
 
+  // Apply the settings and offers saved in the admin area (/admin).
+  function applySite(site) {
+    if (!site) return;
+    var s = site.settings || {};
+    var changed = false;
+    var waChanged = false;
+
+    if (s.whatsappDigits && s.whatsappDigits !== CONFIG.whatsapp) { CONFIG.whatsapp = s.whatsappDigits; waChanged = true; }
+    if (s.whatsappDisplay && s.whatsappDisplay !== CONFIG.whatsappDisplay) { CONFIG.whatsappDisplay = s.whatsappDisplay; waChanged = true; }
+    if (s.prefilled && s.prefilled !== CONFIG.prefilled) { CONFIG.prefilled = s.prefilled; waChanged = true; }
+    if (waChanged) wireWhatsApp();
+
+    if (s.brandName && s.brandName !== SETTINGS_DEFAULTS.brandName) {
+      document.querySelectorAll(".brand-name").forEach(function (el) { el.textContent = s.brandName; });
+      var footerBrand = document.getElementById("footer-brand");
+      if (footerBrand) footerBrand.textContent = s.brandName;
+    }
+    if (s.copyright && s.copyright !== SETTINGS_DEFAULTS.copyright) {
+      var copy = document.getElementById("copyright");
+      if (copy) copy.textContent = s.copyright;
+    }
+    if (s.heroBadge && s.heroBadge !== SETTINGS_DEFAULTS.heroBadge) {
+      OVERRIDES["hero.badge"] = s.heroBadge;
+      changed = true;
+    }
+    if (s.paymentNote && s.paymentNote !== SETTINGS_DEFAULTS.paymentNote) {
+      OVERRIDES["packs.pay"] = s.paymentNote;
+      changed = true;
+    }
+
+    var cards = document.querySelectorAll("#packs .pack");
+    (site.offers || []).forEach(function (offer, index) {
+      var card = cards[index];
+      var def = PACK_META[index];
+      if (!card || !def || !offer) return;
+
+      if (offer.name && offer.name !== def.name) {
+        var nameEl = card.querySelector(".pack-name");
+        if (nameEl) nameEl.textContent = offer.name;
+      }
+
+      var price = offer.price === undefined ? def.price : String(offer.price);
+      var currency = offer.currency || def.currency;
+      if (price !== def.price || currency !== def.currency) {
+        var priceEl = card.querySelector(".pack-price");
+        if (priceEl) priceEl.innerHTML = escapeHtml(price) + " <span>" + escapeHtml(currency) + "</span>";
+      }
+
+      if (!!offer.featured !== !!def.featured) {
+        card.classList.toggle("pack-featured", !!offer.featured);
+        var hotPrice = card.querySelector(".pack-price");
+        if (hotPrice) hotPrice.classList.toggle("pack-price-hot", !!offer.featured);
+      }
+
+      var ribbon = offer.ribbon || "";
+      if (ribbon !== def.ribbon) {
+        var ribbonEl = card.querySelector(".pack-ribbon");
+        if (ribbon) {
+          if (!ribbonEl) {
+            ribbonEl = document.createElement("div");
+            ribbonEl.className = "pack-ribbon";
+            card.insertBefore(ribbonEl, card.firstChild);
+          }
+          ribbonEl.textContent = ribbon;
+          if (def.ribbonKey) {
+            OVERRIDES[def.ribbonKey] = ribbon;
+            changed = true;
+          }
+        } else if (ribbonEl) {
+          ribbonEl.parentNode.removeChild(ribbonEl);
+        }
+      }
+
+      var features = offer.features || [];
+      var list = card.querySelector(".pack-list");
+      if (list) {
+        var items = list.querySelectorAll("li");
+        if (features.length !== items.length) {
+          list.innerHTML = features.map(function (text, n) {
+            var key = def.id + ".f" + (n + 1);
+            OVERRIDES[key] = text;
+            changed = true;
+            return '<li class="pack-feature"><span class="tick"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" aria-hidden="true"><path d="M5 12l5 5 9-10"/></svg></span><span data-i18n="' + key + '">' + escapeHtml(text) + "</span></li>";
+          }).join("");
+        } else {
+          features.forEach(function (text, n) {
+            var defText = def.features[n];
+            if (text && text !== defText) {
+              OVERRIDES[def.featureKeys[n] || (def.id + ".f" + (n + 1))] = text;
+              changed = true;
+            }
+          });
+        }
+      }
+
+      if (offer.cta && offer.cta !== def.cta) {
+        OVERRIDES[def.ctaKey] = offer.cta;
+        changed = true;
+      }
+    });
+
+    if (changed) applyLanguage(html.dataset.lang || "en");
+  }
+
   function init() {
     wireWhatsApp();
 
@@ -114,6 +257,12 @@
     if (param && LANGUAGES.some(function (l) { return l.id === param; })) start = param;
 
     applyLanguage(start);
+
+    // Settings and offers saved in /admin (ignored when the API is not there).
+    fetch("/api/site")
+      .then(function (res) { return res.ok ? res.json() : null; })
+      .then(applySite)
+      .catch(function () { /* static hosting: keep the page as it is */ });
   }
 
   if (document.readyState === "loading") {

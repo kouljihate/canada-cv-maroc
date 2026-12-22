@@ -10,7 +10,7 @@ Project folder: `CV Services`. Ready-to-use sales kit for selling Canadian CV se
 
 Three parts:
 
-- **`website/`** — public landing page (DaisyUI 5 + Tailwind CSS 4, 5 language modes, local fonts Comfortaa + VIP Rawy). See `website/README.md`.
+- **`website/`** — public landing page (DaisyUI 5 + Tailwind CSS 4, 5 language modes, local fonts Comfortaa + VIP Rawy) served by `website/server.py` (Python standard library, no pip package), plus a private admin area on `/admin` (offers, settings, emails). See `website/README.md`.
 - **Root Streamlit app** — internal toolkit with business plan, CV, ads and WhatsApp scripts.
 - **`portal/`** — customer portal (Streamlit + SQLite, Docker on port 8081): public order form, client follow-up with credentials, admin back office. See [Customer portal](#customer-portal-portal).
 
@@ -44,7 +44,7 @@ cp .env.example .env          # set ADMIN_USERNAME and ADMIN_PASSWORD
 PORTAL_URL=http://127.0.0.1:8081 docker compose up -d --build
 ```
 
-- **Not running now:** the portal container `canada-cv-maroc-portal` (port 8081) was removed from Docker on 2026-12-22. Only the website runs, on port 8080. Portal code, image `canada-cv-maroc-portal:1.8.4` and data volume `portal_portal_data` are kept; the commands above start it again.
+- **Not running now:** the portal container `canada-cv-maroc-portal` (port 8081) was removed from Docker on 2026-12-22. Only the website runs, on port 8080. Portal code, image `canada-cv-maroc-portal:1.9.0` and data volume `portal_portal_data` are kept; the commands above start it again.
 - Admin account is created on first start from `ADMIN_USERNAME` / `ADMIN_PASSWORD` (defaults `admin` / `admin123`). Change the password in the admin panel before you publish; the panel shows a warning while the default password is active.
 - Edit `portal/config.py` when you have real values: `WHATSAPP_DIGITS` (needs 9 digits after 212), `PAYMENT_METHODS` (RIB / Cash Plus / WafaCash / Orange Money), `PORTAL_URL` (public address used in WhatsApp messages).
 - Local run without Docker:
@@ -84,11 +84,14 @@ CV Services/
 ├── requirements.txt
 ├── README.md
 ├── .gitignore
-└── website/          # Public landing page (DaisyUI, 5 language modes)
+└── website/          # Public landing page + admin area (/admin)
+    ├── server.py       # site + admin API (Python standard library)
     ├── index.html
+    ├── admin.html      # private admin page (not linked from the home page)
     ├── package.json
-    ├── Dockerfile      # nginx static image
+    ├── Dockerfile      # python:3.12-slim image
     ├── docker-compose.yml  # docker compose up -d --build -> http://127.0.0.1:8080
+    ├── .env.example    # ADMIN_USERNAME, ADMIN_PASSWORD, SMTP_*
     └── static/
         ├── fonts/    # Comfortaa (EN/FR) + VIP Rawy (AR)
         ├── style/    # input.css (source) + output.css (built)

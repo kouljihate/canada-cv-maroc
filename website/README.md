@@ -1,7 +1,7 @@
 # Canada CV Maroc — Website (DaisyUI 5 + Tailwind CSS 4)
 
-Modern landing page for the Canada CV service. Static files, no backend, no external requests.
-Fonts, CSS, images and scripts are all local.
+Modern landing page for the Canada CV service, served by a small Python server (`server.py`, standard library only, no external requests).
+Fonts, CSS, images and scripts are all local. A private admin area is available on `/admin` (not linked from the home page).
 
 ## Languages (5 choices in the top bar)
 
@@ -22,12 +22,14 @@ Fonts, CSS, images and scripts are all local.
 
 ```
 website/
+├── server.py                   # Site server + admin API (Python standard library)
 ├── index.html                  # Page markup (English base text + data-i18n keys)
+├── admin.html                  # Private admin page (served at /admin)
 ├── package.json                # Build scripts (Tailwind CLI + daisyUI)
 ├── package-lock.json
-├── Dockerfile                  # nginx image with the static files
-├── nginx.conf                  # Server config (gzip, cache, headers)
-├── docker-compose.yml          # One service on port 8080
+├── Dockerfile                  # python:3.12-slim image
+├── docker-compose.yml          # One service on port 8080 + website_data volume
+├── .env.example                # ADMIN_USERNAME, ADMIN_PASSWORD, SMTP_*
 ├── .dockerignore
 ├── README.md
 └── static/
@@ -46,18 +48,21 @@ website/
     │   └── hero.svg
     └── js/
         ├── i18n.js             # French + Arabic translations
-        └── app.js              # Language switcher, duo mode, WhatsApp links
+        ├── app.js              # Language switcher, duo mode, WhatsApp links, applies /api/site
+        └── admin.js            # Admin page logic (offers, settings, emails, password)
 ```
 
 ## Run locally
 
 ```bash
 cd "CV Services/website"
-python -m http.server 8080
-# open http://127.0.0.1:8080
+python server.py
+# open http://127.0.0.1:8080  (admin: http://127.0.0.1:8080/admin)
 ```
 
-## Run with Docker (nginx)
+The data file is `website/data/site.json` (created on first start, not in Git).
+
+## Run with Docker
 
 ```bash
 cd "CV Services/website"
@@ -69,14 +74,14 @@ docker compose up -d --build     # build the image and start it
 |---|---|
 | `docker compose up -d --build` | Build the image and start the container in the background |
 | `docker compose ps` | Show the container state and the port |
-| `docker compose logs -f` | Show the nginx logs |
+| `docker compose logs -f` | Show the server logs |
 | `docker compose down` | Stop and remove the container |
 | `docker compose restart` | Restart after a rebuild |
 
-- Container name: `canada-cv-maroc-website` · image: `canada-cv-maroc-website:1.8.4`
+- Container name: `canada-cv-maroc-website` · image: `canada-cv-maroc-website:1.9.0`
 - Port: `8080` on your computer → `80` in the container.
-- The image is `nginx:1.27-alpine` and serves only static files. `nginx.conf` adds gzip, 30-day cache on `/static/`, no-cache on `index.html`, and security headers.
-- A health check runs every 30 s (`wget --spider http://127.0.0.1/`).
+- The image is `python:3.12-slim` and runs `python server.py`. It serves the home page, `/static/`, `/admin` and the JSON API. Data is kept in the Docker volume `website_data` (`/app/data/site.json`), so it survives rebuilds.
+- A health check calls `/health` every 30 s.
 - After you change `index.html`, `static/` or `output.css`, run `docker compose up -d --build` again.
 - If port 8080 is busy on your computer, change `"8080:80"` in `docker-compose.yml`.
 
@@ -90,15 +95,25 @@ npm run build:css    # writes static/style/output.css
 
 `npm run watch:css` rebuilds on every save.
 
+## Admin area (`/admin`)
+
+Open `http://127.0.0.1:8080/admin` directly. No link points to it from the home page, and the page asks search engines not to index it.
+
+- Sign in with `ADMIN_USERNAME` / `ADMIN_PASSWORD` (defaults `admin` / `admin123`). Change the password in the **Admin** tab. The password is saved as a PBKDF2 hash in the data file; the env values are used only on the first start.
+- **Offers:** name, price, currency, ribbon, featured card, button text and feature list of the 3 packs. Saved values replace the pack texts on the home page in all languages.
+- **Settings:** brand name, WhatsApp digits and shown number, pre-filled message, top badge, payment note, footer copyright line, website address.
+- **Emails:** templates (name, subject, body), contacts, send now, last-send log. Sending uses SMTP: set `SMTP_HOST`, `SMTP_PORT`, `SMTP_USER`, `SMTP_PASS`, `SMTP_FROM` in `.env` or `docker-compose.yml` and restart. Without SMTP, templates and contacts still work.
+- **Admin:** change password, system info.
+- The home page reads the saved values from `/api/site` at load and applies them. Sessions use a signed HttpOnly cookie and last 12 hours.
+
 ## Publish
 
-The site is 100% static. Upload the `website/` folder to any static host:
-GitHub Pages, Netlify, Cloudflare Pages, Vercel. The entry point is `index.html`.
-No build step is needed on the host because `output.css` is already built.
+For a plain static host (GitHub Pages, Netlify, Cloudflare Pages, Vercel), upload `index.html` and `static/` (no build step: `output.css` is already built). The home page shows the built-in texts then. The admin area (`/admin`) and saved offers/settings need the Docker image or `python server.py`.
 
 ## Edit the contact
 
-In `static/js/app.js`, top of the file:
+Easiest way: `/admin` → **Settings** → WhatsApp fields (saved in the data file and applied to the home page).
+To change the built-in default, edit `static/js/app.js`, top of the file:
 
 ```js
 var CONFIG = {

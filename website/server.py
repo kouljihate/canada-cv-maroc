@@ -1,0 +1,593 @@
+#!/usr/bin/env python3
+# -*- coding: utf-8 -*-
+"""Canada CV Maroc — website server (Python standard library only).
+
+- Serves the public landing page on / and the admin area on /admin.
+- Small JSON API: public /api/site (settings + offers) and private /admin/api/*.
+- Data is kept in one JSON file (SITE_DATA_PATH, default ./data/site.json).
+- Emails: templates + contacts + optional sending through SMTP env vars.
+
+No third-party package is needed. Run: python server.py
+"""
+
+import base64
+import hashlib
+import hmac
+import json
+import mimetypes
+import os
+import secrets
+import smtplib
+import sys
+import threading
+import time
+import urllib.parse
+from email.message import EmailMessage
+from email.utils import formataddr
+from http.cookies import SimpleCookie
+from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
+
+BASE_DIR = os.path.dirname(os.path.abspath(__file__))
+STATIC_DIR = os.path.join(BASE_DIR, "static")
+DATA_PATH = os.environ.get("SITE_DATA_PATH") or os.path.join(BASE_DIR, "data", "site.json")
+PORT = int(os.environ.get("PORT", "8080"))
+HOST = os.environ.get("HOST", "0.0.0.0")
+VERSION = os.environ.get("APP_VERSION", "dev")
+COOKIE_NAME = "ccm_admin"
+SESSION_TTL = 12 * 3600
+PBKDF2_ROUNDS = 240000
+
+LOCK = threading.Lock()
+
+DEFAULT_DATA = {
+    "settings": {
+        "brandName": "Canada CV Maroc",
+        "whatsappDigits": "212711996693",
+        "whatsappDisplay": "+212 7 11996693",
+        "prefilled": "Canada",
+        "heroBadge": "Canadian ATS CV · Delivered in under 24 h",
+        "paymentNote": "Payment: CIH Bank, Attijari, Cash Plus, WafaCash, Orange Money. Delivery in under 24 h after payment.",
+        "copyright": "© 2026 Canada CV Maroc",
+        "siteUrl": "http://127.0.0.1:8080",
+    },
+    "offers": [
+        {
+            "id": "basic",
+            "name": "Basic",
+            "price": "149",
+            "currency": "DH",
+            "ribbon": "",
+            "featured": False,
+            "cta": "Choose Basic",
+            "features": [
+                "1-page Canadian ATS CV in French",
+                "Clean layout, ready for job posts",
+                "Delivered in under 24 h",
+            ],
+        },
+        {
+            "id": "gold",
+            "name": "Gold",
+            "price": "349",
+            "currency": "DH",
+            "ribbon": "Best-seller",
+            "featured": True,
+            "cta": "Choose Gold",
+            "features": [
+                "Everything in Basic",
+                "Cover letter (Lettre de motivation) in French",
+                "Your CV sent to 200+ Canadian companies",
+            ],
+        },
+        {
+            "id": "vip",
+            "name": "VIP",
+            "price": "599",
+            "currency": "DH",
+            "ribbon": "",
+            "featured": False,
+            "cta": "Choose VIP",
+            "features": [
+                "Everything in Gold",
+                "Personal follow-up",
+                "30 days of edits",
+                "Interview preparation",
+            ],
+        },
+    ],
+    "emails": {
+        "templates": [
+            {
+                "id": "tpl-confirm",
+                "name": "Order confirmation",
+                "subject": "Canada CV Maroc — We received your request",
+                "body": "Hello,\n\nThank you for your request. We received it and we will contact you on WhatsApp.\n\nCanada CV Maroc",
+            },
+            {
+                "id": "tpl-delivery",
+                "name": "CV delivered",
+                "subject": "Canada CV Maroc — Your CV is ready",
+                "body": "Hello,\n\nYour Canadian CV and cover letter are ready. We sent your CV to 200 companies.\n\nCanada CV Maroc",
+            },
+        ],
+        "contacts": [],
+        "log": [],
+    },
+    "security": {},
+}
+
+# Keys allowed from the admin UI (anything else is dropped).
+SETTINGS_KEYS = (
+    "brandName",
+    "whatsappDigits",
+    "whatsappDisplay",
+    "prefilled",
+    "heroBadge",
+    "paymentNote",
+    "copyright",
+    "siteUrl",
+)
+
+
+def now_iso():
+    return time.strftime("%Y-%m-%d %H:%M:%S", time.gmtime())
+
+
+def hash_password(password, salt_hex):
+    digest = hashlib.pbkdf2_hmac("sha256", password.encode("utf-8"), bytes.fromhex(salt_hex), PBKDF2_ROUNDS)
+    return digest.hex()
+
+
+def clean_text(value, limit=4000):
+    if value is None:
+        return ""
+    text = str(value).replace("\r\n", "\n").replace("\r", "\n")
+    return text[:limit]
+
+
+def sanitize_settings(raw, current):
+    out = {}
+    for key in SETTINGS_KEYS:
+        out[key] = clean_text(raw.get(key, current.get(key, "")), 400).strip() or current.get(key, "")
+    digits = "".join(ch for ch in out["whatsappDigits"] if ch.isdigit())
+    out["whatsappDigits"] = digits
+    return out
+
+
+def sanitize_offers(raw, current):
+    if not isinstance(raw, list):
+        return current
+    out = []
+    for index, item in enumerate(raw[:6]):
+        if not isinstance(item, dict):
+            continue
+        base = current[index] if index < len(current) else {}
+        features = item.get("features", [])
+        if not isinstance(features, list):
+            features = []
+        features = [clean_text(f, 240).strip() for f in features if clean_text(f, 240).strip()][:12]
+        out.append(
+            {
+                "id": clean_text(base.get("id") or item.get("id") or "offer-%d" % (index + 1), 40),
+                "name": clean_text(item.get("name", base.get("name", "")), 80).strip() or "Offer %d" % (index + 1),
+                "price": clean_text(item.get("price", base.get("price", "")), 20).strip(),
+                "currency": clean_text(item.get("currency", base.get("currency", "DH")), 12).strip() or "DH",
+                "ribbon": clean_text(item.get("ribbon", base.get("ribbon", "")), 80).strip(),
+                "featured": bool(item.get("featured", base.get("featured", False))),
+                "cta": clean_text(item.get("cta", base.get("cta", "")), 80).strip(),
+                "features": features,
+            }
+        )
+    return out or current
+
+
+def sanitize_emails(raw, current):
+    out = {"templates": [], "contacts": [], "log": current.get("log", [])}
+    templates = raw.get("templates", current.get("templates", [])) if isinstance(raw, dict) else current.get("templates", [])
+    contacts = raw.get("contacts", current.get("contacts", [])) if isinstance(raw, dict) else current.get("contacts", [])
+    if isinstance(templates, list):
+        seen = set()
+        for index, item in enumerate(templates[:50]):
+            if not isinstance(item, dict):
+                continue
+            tid = clean_text(item.get("id"), 40) or "tpl-%d" % (index + 1)
+            if tid in seen:
+                tid = "tpl-%d-%d" % (index + 1, int(time.time()))
+            seen.add(tid)
+            out["templates"].append(
+                {
+                    "id": tid,
+                    "name": clean_text(item.get("name"), 120).strip() or "Template %d" % (index + 1),
+                    "subject": clean_text(item.get("subject"), 240).strip(),
+                    "body": clean_text(item.get("body"), 8000),
+                }
+            )
+    if isinstance(contacts, list):
+        seen = set()
+        for index, item in enumerate(contacts[:2000]):
+            if not isinstance(item, dict):
+                continue
+            email = clean_text(item.get("email"), 200).strip().lower()
+            if "@" not in email or email in seen:
+                continue
+            seen.add(email)
+            out["contacts"].append(
+                {
+                    "id": clean_text(item.get("id"), 40) or "c-%d" % (index + 1),
+                    "email": email,
+                    "name": clean_text(item.get("name"), 120).strip(),
+                    "note": clean_text(item.get("note"), 240).strip(),
+                    "added": clean_text(item.get("added"), 30) or now_iso(),
+                }
+            )
+    return out
+
+
+def load_data():
+    with LOCK:
+        data = None
+        if os.path.exists(DATA_PATH):
+            try:
+                with open(DATA_PATH, "r", encoding="utf-8") as fh:
+                    data = json.load(fh)
+            except (OSError, ValueError):
+                data = None
+        if not isinstance(data, dict):
+            data = json.loads(json.dumps(DEFAULT_DATA))
+        changed = False
+        for key in ("settings", "offers", "emails", "security"):
+            if key not in data:
+                data[key] = json.loads(json.dumps(DEFAULT_DATA.get(key, {})))
+                changed = True
+        for key, value in DEFAULT_DATA["settings"].items():
+            if key not in data["settings"]:
+                data["settings"][key] = value
+                changed = True
+
+        sec = data["security"]
+        if not sec.get("secret"):
+            sec["secret"] = secrets.token_hex(32)
+            changed = True
+        if not sec.get("salt"):
+            sec["salt"] = secrets.token_hex(16)
+            sec["username"] = os.environ.get("ADMIN_USERNAME", "admin").strip() or "admin"
+            sec["passwordHash"] = hash_password(os.environ.get("ADMIN_PASSWORD", "admin123"), sec["salt"])
+            changed = True
+        if changed:
+            save_data(data)
+        return data
+
+
+def save_data(data):
+    folder = os.path.dirname(DATA_PATH)
+    if folder:
+        os.makedirs(folder, exist_ok=True)
+    tmp = DATA_PATH + ".tmp"
+    with open(tmp, "w", encoding="utf-8") as fh:
+        json.dump(data, fh, ensure_ascii=False, indent=2)
+    os.replace(tmp, DATA_PATH)
+
+
+def public_site(data):
+    return {"version": VERSION, "settings": data["settings"], "offers": data["offers"]}
+
+
+def make_token(data, username):
+    payload = json.dumps({"u": username, "exp": time.time() + SESSION_TTL}).encode("utf-8")
+    body = base64.urlsafe_b64encode(payload).decode("ascii").rstrip("=")
+    sig = hmac.new(data["security"]["secret"].encode("utf-8"), body.encode("ascii"), hashlib.sha256).hexdigest()
+    return body + "." + sig
+
+
+def read_token(data, token):
+    if not token or "." not in token:
+        return None
+    body, sig = token.rsplit(".", 1)
+    expected = hmac.new(data["security"]["secret"].encode("utf-8"), body.encode("ascii"), hashlib.sha256).hexdigest()
+    if not hmac.compare_digest(sig, expected):
+        return None
+    try:
+        payload = json.loads(base64.urlsafe_b64decode(body + "=" * (-len(body) % 4)).decode("utf-8"))
+    except (ValueError, TypeError):
+        return None
+    if payload.get("exp", 0) < time.time():
+        return None
+    return payload.get("u")
+
+
+def smtp_config():
+    host = os.environ.get("SMTP_HOST", "").strip()
+    if not host:
+        return None
+    return {
+        "host": host,
+        "port": int(os.environ.get("SMTP_PORT", "587") or "587"),
+        "user": os.environ.get("SMTP_USER", "").strip(),
+        "password": os.environ.get("SMTP_PASS", ""),
+        "sender": os.environ.get("SMTP_FROM", "").strip() or os.environ.get("SMTP_USER", "").strip(),
+        "tls": os.environ.get("SMTP_TLS", "1") not in ("0", "false", "no"),
+        "senderName": os.environ.get("SMTP_FROM_NAME", "Canada CV Maroc").strip() or "Canada CV Maroc",
+    }
+
+
+def send_email(config, to_email, subject, body):
+    message = EmailMessage()
+    message["Subject"] = subject
+    message["From"] = formataddr((config["senderName"], config["sender"]))
+    message["To"] = to_email
+    message.set_content(body)
+    if config["port"] == 465:
+        server = smtplib.SMTP_SSL(config["host"], config["port"], timeout=20)
+    else:
+        server = smtplib.SMTP(config["host"], config["port"], timeout=20)
+        if config["tls"]:
+            server.starttls()
+    try:
+        if config["user"]:
+            server.login(config["user"], config["password"])
+        server.send_message(message)
+    finally:
+        try:
+            server.quit()
+        except smtplib.SMTPException:
+            pass
+
+
+class Handler(BaseHTTPRequestHandler):
+    server_version = "CCMWebsite"
+    protocol_version = "HTTP/1.1"
+
+    # ---------- helpers ----------
+
+    def log_message(self, fmt, *args):
+        sys.stdout.write("[%s] %s\n" % (now_iso(), fmt % args))
+        sys.stdout.flush()
+
+    def send_json(self, payload, status=200, extra_headers=None):
+        body = json.dumps(payload, ensure_ascii=False).encode("utf-8")
+        self.send_response(status)
+        self.send_header("Content-Type", "application/json; charset=utf-8")
+        self.send_header("Content-Length", str(len(body)))
+        self.send_header("Cache-Control", "no-store")
+        self.send_header("X-Content-Type-Options", "nosniff")
+        for key, value in (extra_headers or []):
+            self.send_header(key, value)
+        self.end_headers()
+        self.wfile.write(body)
+
+    def send_file(self, path, cache=False):
+        if not os.path.isfile(path):
+            self.send_json({"error": "Not found"}, 404)
+            return
+        ctype = mimetypes.guess_type(path)[0] or "application/octet-stream"
+        if path.endswith(".woff2"):
+            ctype = "font/woff2"
+        elif path.endswith(".ttf"):
+            ctype = "font/ttf"
+        elif path.endswith(".otf"):
+            ctype = "font/otf"
+        elif path.endswith(".svg"):
+            ctype = "image/svg+xml"
+        elif path.endswith(".js"):
+            ctype = "text/javascript; charset=utf-8"
+        elif path.endswith(".css"):
+            ctype = "text/css; charset=utf-8"
+        elif path.endswith(".html"):
+            ctype = "text/html; charset=utf-8"
+        with open(path, "rb") as fh:
+            body = fh.read()
+        self.send_response(200)
+        self.send_header("Content-Type", ctype)
+        self.send_header("Content-Length", str(len(body)))
+        self.send_header("Cache-Control", "public, max-age=2592000" if cache else "no-cache")
+        self.send_header("X-Content-Type-Options", "nosniff")
+        self.send_header("X-Frame-Options", "SAMEORIGIN")
+        self.send_header("Referrer-Policy", "strict-origin-when-cross-origin")
+        self.end_headers()
+        self.wfile.write(body)
+
+    def read_body(self, limit=2_000_000):
+        try:
+            length = int(self.headers.get("Content-Length", "0"))
+        except ValueError:
+            return None
+        if length <= 0 or length > limit:
+            return None
+        raw = self.rfile.read(length)
+        try:
+            return json.loads(raw.decode("utf-8"))
+        except (ValueError, UnicodeDecodeError):
+            return None
+
+    def cookie_user(self, data):
+        cookie = SimpleCookie()
+        try:
+            cookie.load(self.headers.get("Cookie", ""))
+        except Exception:
+            return None
+        if COOKIE_NAME not in cookie:
+            return None
+        return read_token(data, cookie[COOKIE_NAME].value)
+
+    def require_admin(self, data):
+        user = self.cookie_user(data)
+        if not user:
+            self.send_json({"error": "Not logged in."}, 401)
+            return None
+        return user
+
+    # ---------- GET ----------
+
+    def do_GET(self):
+        path = urllib.parse.urlparse(self.path).path.rstrip("/") or "/"
+        data = load_data()
+
+        if path == "/health":
+            return self.send_json({"ok": True, "version": VERSION})
+        if path == "/api/site":
+            return self.send_json(public_site(data))
+        if path == "/":
+            return self.send_file(os.path.join(BASE_DIR, "index.html"))
+        if path in ("/admin", "/admin.html"):
+            return self.send_file(os.path.join(BASE_DIR, "admin.html"))
+        if path.startswith("/static/"):
+            rel = urllib.parse.unquote(path[len("/static/"):])
+            target = os.path.normpath(os.path.join(STATIC_DIR, rel))
+            if not target.startswith(STATIC_DIR + os.sep):
+                return self.send_json({"error": "Forbidden"}, 403)
+            return self.send_file(target, cache=True)
+        if path == "/admin/api/session":
+            user = self.cookie_user(data)
+            return self.send_json({"loggedIn": bool(user), "username": user or "", "version": VERSION})
+        if path == "/admin/api/data":
+            user = self.require_admin(data)
+            if not user:
+                return
+            return self.send_json(
+                {
+                    "version": VERSION,
+                    "username": user,
+                    "settings": data["settings"],
+                    "offers": data["offers"],
+                    "emails": data["emails"],
+                    "smtpConfigured": smtp_config() is not None,
+                }
+            )
+        return self.send_json({"error": "Not found"}, 404)
+
+    # ---------- POST ----------
+
+    def do_POST(self):
+        path = urllib.parse.urlparse(self.path).path.rstrip("/") or "/"
+        data = load_data()
+
+        if path == "/admin/api/login":
+            body = self.read_body() or {}
+            username = clean_text(body.get("username"), 80).strip()
+            password = clean_text(body.get("password"), 200)
+            sec = data["security"]
+            time.sleep(0.4)
+            if username != sec.get("username") or not hmac.compare_digest(
+                hash_password(password, sec["salt"]), sec["passwordHash"]
+            ):
+                return self.send_json({"error": "Wrong username or password."}, 401)
+            token = make_token(data, username)
+            cookie = "%s=%s; Path=/; HttpOnly; SameSite=Lax; Max-Age=%d" % (COOKIE_NAME, token, SESSION_TTL)
+            return self.send_json({"ok": True, "username": username}, 200, [("Set-Cookie", cookie)])
+
+        if path == "/admin/api/logout":
+            cookie = "%s=; Path=/; HttpOnly; SameSite=Lax; Max-Age=0" % COOKIE_NAME
+            return self.send_json({"ok": True}, 200, [("Set-Cookie", cookie)])
+
+        if path == "/admin/api/password":
+            user = self.require_admin(data)
+            if not user:
+                return
+            body = self.read_body() or {}
+            current = clean_text(body.get("current"), 200)
+            new = clean_text(body.get("new"), 200)
+            sec = data["security"]
+            if not hmac.compare_digest(hash_password(current, sec["salt"]), sec["passwordHash"]):
+                return self.send_json({"error": "Current password is wrong."}, 400)
+            if len(new) < 6:
+                return self.send_json({"error": "New password must have at least 6 characters."}, 400)
+            with LOCK:
+                sec["salt"] = secrets.token_hex(16)
+                sec["passwordHash"] = hash_password(new, sec["salt"])
+                sec["updatedAt"] = now_iso()
+                save_data(data)
+            cookie = "%s=; Path=/; HttpOnly; SameSite=Lax; Max-Age=0" % COOKIE_NAME
+            return self.send_json({"ok": True, "message": "Password changed. Log in again."}, 200, [("Set-Cookie", cookie)])
+
+        if path == "/admin/api/emails/send":
+            user = self.require_admin(data)
+            if not user:
+                return
+            config = smtp_config()
+            if config is None:
+                return self.send_json(
+                    {"error": "SMTP is not configured. Set SMTP_HOST, SMTP_PORT, SMTP_USER, SMTP_PASS and SMTP_FROM on the website container."},
+                    400,
+                )
+            body = self.read_body() or {}
+            template = None
+            for item in data["emails"]["templates"]:
+                if item["id"] == body.get("templateId"):
+                    template = item
+                    break
+            if not template:
+                return self.send_json({"error": "Choose a template first."}, 400)
+            recipients = body.get("to", [])
+            if not isinstance(recipients, list):
+                recipients = []
+            recipients = [clean_text(r, 200).strip().lower() for r in recipients]
+            recipients = [r for r in recipients if "@" in r][:200]
+            if not recipients:
+                return self.send_json({"error": "Add at least one email address."}, 400)
+            sent, failed = [], []
+            for address in recipients:
+                try:
+                    send_email(config, address, template["subject"], template["body"])
+                    sent.append(address)
+                except Exception as exc:  # noqa: BLE001 - keep the log readable
+                    failed.append({"email": address, "error": str(exc)[:160]})
+            with LOCK:
+                log = data["emails"].setdefault("log", [])
+                for address in sent:
+                    log.insert(0, {"at": now_iso(), "email": address, "template": template["name"], "status": "sent"})
+                for item in failed:
+                    log.insert(0, {"at": now_iso(), "email": item["email"], "template": template["name"], "status": "failed"})
+                del log[80:]
+                save_data(data)
+            return self.send_json({"sent": sent, "failed": failed})
+
+        return self.send_json({"error": "Not found"}, 404)
+
+    # ---------- PUT ----------
+
+    def do_PUT(self):
+        path = urllib.parse.urlparse(self.path).path.rstrip("/") or "/"
+        data = load_data()
+        user = self.require_admin(data)
+        if not user:
+            return
+        body = self.read_body() or {}
+
+        if path == "/admin/api/settings":
+            raw = body.get("settings") if isinstance(body.get("settings"), dict) else body
+            with LOCK:
+                data["settings"] = sanitize_settings(raw, data["settings"])
+                save_data(data)
+            return self.send_json({"ok": True, "settings": data["settings"]})
+
+        if path == "/admin/api/offers":
+            raw = body.get("offers") if isinstance(body.get("offers"), list) else body
+            with LOCK:
+                data["offers"] = sanitize_offers(raw, data["offers"])
+                save_data(data)
+            return self.send_json({"ok": True, "offers": data["offers"]})
+
+        if path == "/admin/api/emails":
+            with LOCK:
+                data["emails"] = sanitize_emails(body, data["emails"])
+                save_data(data)
+            return self.send_json({"ok": True, "emails": data["emails"]})
+
+        return self.send_json({"error": "Not found"}, 404)
+
+
+def main():
+    load_data()
+    httpd = ThreadingHTTPServer((HOST, PORT), Handler)
+    sys.stdout.write("Canada CV Maroc website %s on http://%s:%d (admin at /admin, data: %s)\n" % (VERSION, HOST, PORT, DATA_PATH))
+    sys.stdout.flush()
+    try:
+        httpd.serve_forever()
+    except KeyboardInterrupt:
+        pass
+    finally:
+        httpd.server_close()
+
+
+if __name__ == "__main__":
+    main()
