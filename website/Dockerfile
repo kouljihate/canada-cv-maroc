@@ -4,14 +4,14 @@ FROM python:3.12-slim
 ENV PYTHONDONTWRITEBYTECODE=1 \
     PYTHONUNBUFFERED=1 \
     PORT=80 \
-    APP_VERSION=2.0.1 \
+    APP_VERSION=2.0.2 \
     SITE_DATA_PATH=/app/data/site.json
 
 WORKDIR /app
 
 COPY server.py admin.html index.html ./
 COPY static/ ./static/
-RUN pip install --no-cache-dir "pymongo>=4.6,<5" && mkdir -p /app/data
+RUN pip install --no-cache-dir "pymongo>=4.6,<5" "dnspython>=2.4" && mkdir -p /app/data
 
 EXPOSE 80
 

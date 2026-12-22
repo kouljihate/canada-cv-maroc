@@ -3,6 +3,15 @@
 All notable changes to this project are documented here.
 Format based on Keep a Changelog. Versioning follows SemVer.
 
+## [2.0.2] — 2026-12-22
+
+### Changed
+
+- Docker image now installs `dnspython` so `mongodb+srv://` Atlas URLs work.
+- `.env.example` documents `MONGO_URL`, `MONGO_DB`, `MONGO_COLLECTION` with an Atlas example (URL-encode special password characters).
+- Local container now uses the user's MongoDB Atlas cluster for the request form (`.env`, gitignored).
+- Version 2.0.2 in `VERSION`, `website/package.json`, `website/docker-compose.yml`, `website/Dockerfile`, `index.html` / `admin.html` (`?v=2.0.2`, footer badge `v2.0.2`) and `website/README.md`.
+
 ## [2.0.1] — 2026-12-22
 
 ### Added
