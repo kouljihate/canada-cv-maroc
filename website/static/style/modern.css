@@ -573,5 +573,29 @@ body {
   background: linear-gradient(90deg, #C8102E, #F2C14E, #C8102E);
 }
 
+/* Footer version badge */
+.version-badge {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.45rem;
+  padding: 0.25rem 0.7rem;
+  border-radius: 999px;
+  font-size: 0.75rem;
+  font-weight: 700;
+  letter-spacing: 0.02em;
+  font-variant-numeric: tabular-nums;
+  color: #FFFDF8;
+  background: rgba(200, 16, 46, 0.3);
+  border: 1px solid rgba(242, 193, 78, 0.5);
+  box-shadow: 0 8px 18px -12px rgba(0, 0, 0, 0.7);
+}
+.version-badge::before {
+  content: "";
+  width: 0.4rem;
+  height: 0.4rem;
+  border-radius: 999px;
+  background: #F2C14E;
+}
+
 /* Duo mode text blocks */
 h1.is-duo { font-size: clamp(1.6rem, 4vw, 2.5rem); line-height: 1.35; }

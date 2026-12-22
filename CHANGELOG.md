@@ -3,6 +3,15 @@
 All notable changes to this project are documented here.
 Format based on Keep a Changelog. Versioning follows SemVer.
 
+## [1.8.2] — 2026-12-22
+
+### Changed
+
+- Website footer, right side: now shows only `© 2026 Canada CV Maroc` plus a version badge (`v1.8.2`). The disclaimer and currency lines were removed from the footer; they stay in the hero note and the FAQ.
+- New `.version-badge` style in `website/static/style/modern.css` (built into `output.css`).
+- `index.html` loads `output.css`, `i18n.js` and `app.js` with `?v=1.8.2`.
+- `VERSION`, `content.py`, `website/package.json` and `website/docker-compose.yml` set to 1.8.2; website image rebuilt.
+
 ## [1.8.1] — 2026-12-21
 
 ### Changed

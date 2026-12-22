@@ -12,7 +12,7 @@ Personalization (edit these lines only):
 - PAYMENT_METHODS: your real RIB / Cash Plus / WafaCash / Orange Money details.
 """
 
-VERSION = "1.8.1"
+VERSION = "1.8.2"
 
 # ---------------------------------------------------------------------------
 # 0. PROFILE (edit here to change the whole app)
