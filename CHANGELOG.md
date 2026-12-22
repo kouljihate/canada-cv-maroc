@@ -3,6 +3,14 @@
 All notable changes to this project are documented here.
 Format based on Keep a Changelog. Versioning follows SemVer.
 
+## [1.16.0] — 2026-12-22
+
+### Changed
+
+- `/admin` has its own theme: dark "midnight teal" (deep blue night background, dark cards, teal buttons and tabs, amber touch). The fonts, sizes, spacing and layout stay the same as before and as the home page.
+- Admin toast colors in `admin.js` match the new theme (dark teal for OK, dark red for error).
+- Version 1.16.0 in `VERSION`, `content.py`, `portal/config.py`, `portal/docker-compose.yml`, `website/package.json`, `website/docker-compose.yml`, `website/Dockerfile`, `index.html`/`admin.html` (`?v=1.16.0`, footer badge `v1.16.0`) and READMEs. Website image `canada-cv-maroc-website:1.16.0` rebuilt and running on port 8080; portal image `canada-cv-maroc-portal:1.16.0` built but not started.
+
 ## [1.15.0] — 2026-12-22
 
 ### Changed

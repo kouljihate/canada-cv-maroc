@@ -4,7 +4,7 @@
 import os
 from urllib.parse import quote
 
-PORTAL_VERSION = "1.15.0"
+PORTAL_VERSION = "1.16.0"
 BRAND_NAME = "Canada CV Maroc"
 
 # Contact (same values as content.py at the project root).

@@ -125,7 +125,7 @@
   function toast(message, ok) {
     var el = $("toast");
     el.textContent = message;
-    el.style.background = ok === false ? "#9F0C24" : "#2E2420";
+    el.style.background = ok === false ? "#7F1D1D" : "#115E59";
     el.hidden = false;
     clearTimeout(toast._t);
     toast._t = setTimeout(function () { el.hidden = true; }, 3200);
