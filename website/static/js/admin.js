@@ -11,6 +11,7 @@
     offers: [],
     emails: { templates: [], contacts: [], log: [] },
     smtpConfigured: false,
+    visits: { summary: {}, recent: [] },
   };
 
   var SETTINGS_FIELDS = [
@@ -74,6 +75,7 @@
     state.offers = data.offers || [];
     state.emails = data.emails || { templates: [], contacts: [], log: [] };
     state.smtpConfigured = !!data.smtpConfigured;
+    state.visits = data.visits || { summary: {}, recent: [] };
 
     $("adm-version").textContent = "v" + data.version;
     $("login-view").hidden = true;
@@ -343,6 +345,8 @@
   // ---------- system ----------
 
   function renderSystem() {
+    var visits = state.visits || { summary: {}, recent: [] };
+    var summary = visits.summary || {};
     var info = [
       ["Version", "v" + state.version],
       ["Admin user", state.username],
@@ -350,10 +354,24 @@
       ["Email templates", String(state.emails.templates.length)],
       ["Contacts", String(state.emails.contacts.length)],
       ["SMTP sending", state.smtpConfigured ? "Configured" : "Not configured"],
+      ["Visits (all time)", String(summary.totalViews || 0)],
+      ["Unique visitors", String(summary.uniqueVisitors || 0)],
+      ["Visits today (UTC)", String(summary.todayViews || 0)],
     ];
     $("sys-info").innerHTML = info.map(function (row) {
       return '<dt>' + esc(row[0]) + '</dt><dd>' + esc(row[1]) + '</dd>';
     }).join("");
+
+    $("adm-visits-summary").textContent =
+      "Visits: " + (summary.totalViews || 0) +
+      " · Unique visitors: " + (summary.uniqueVisitors || 0) +
+      " · Today: " + (summary.todayViews || 0);
+
+    var recent = visits.recent || [];
+    $("adm-visits-list").innerHTML = recent.map(function (v) {
+      return '<tr><td>' + esc(v.at) + '</td><td>' + esc(v.ip) + '</td><td>' + esc(v.kind === "admin" ? "/admin" : (v.path || "/")) +
+        '</td><td>' + esc(v.referrer || "-") + '</td><td>' + esc(v.userAgent || "-") + '</td></tr>';
+    }).join("") || '<tr><td colspan="5" class="adm-muted">No visits logged yet.</td></tr>';
   }
 
   function changePassword(event) {

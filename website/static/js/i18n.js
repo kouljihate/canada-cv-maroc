@@ -110,6 +110,7 @@ window.I18N = {
     "footer.tag": "CV canadien, lettre de motivation et envoi à 200+ entreprises. Conçu au Maroc pour le marché canadien.",
     "footer.rule": "Nous envoyons votre CV à 200 entreprises et augmentons vos chances. Nous ne promettons jamais de visa, de contrat de travail ni d'emploi.",
     "footer.cur": "Prix en dirham marocain (DH).",
+    "footer.visits": "Visites",
   },
 
   ar: {
@@ -219,5 +220,6 @@ window.I18N = {
     "footer.tag": "سيرة ذاتية كندية، رسالة تحفيزية، وإرسال إلى أكثر من 200 شركة. صُنعت في المغرب للسوق الكندية.",
     "footer.rule": "نرسل سيرتك الذاتية إلى 200 شركة ونزيد فرصك. لا نعد أبداً بتأشيرة ولا بعقد عمل ولا بوظيفة.",
     "footer.cur": "الأسعار بالدرهم المغربي (DH).",
+    "footer.visits": "الزيارات",
   },
 };

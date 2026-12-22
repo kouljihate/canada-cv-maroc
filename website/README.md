@@ -78,7 +78,7 @@ docker compose up -d --build     # build the image and start it
 | `docker compose down` | Stop and remove the container |
 | `docker compose restart` | Restart after a rebuild |
 
-- Container name: `canada-cv-maroc-website` · image: `canada-cv-maroc-website:1.9.0`
+- Container name: `canada-cv-maroc-website` · image: `canada-cv-maroc-website:1.10.0`
 - Port: `8080` on your computer → `80` in the container.
 - The image is `python:3.12-slim` and runs `python server.py`. It serves the home page, `/static/`, `/admin` and the JSON API. Data is kept in the Docker volume `website_data` (`/app/data/site.json`), so it survives rebuilds.
 - A health check calls `/health` every 30 s.
@@ -105,6 +105,14 @@ Open `http://127.0.0.1:8080/admin` directly. No link points to it from the home 
 - **Emails:** templates (name, subject, body), contacts, send now, last-send log. Sending uses SMTP: set `SMTP_HOST`, `SMTP_PORT`, `SMTP_USER`, `SMTP_PASS`, `SMTP_FROM` in `.env` or `docker-compose.yml` and restart. Without SMTP, templates and contacts still work.
 - **Admin:** change password, system info.
 - The home page reads the saved values from `/api/site` at load and applies them. Sessions use a signed HttpOnly cookie and last 12 hours.
+
+## Visitors and visit log
+
+- The footer shows `Visits: N` (Visites / الزيارات). The number is the total of home page views, read from `/api/site`.
+- Every visit writes one JSON line to `data/visits.log` (Docker volume `website_data`, path `/app/data/visits.log`): datetime (UTC), `kind` (`page` for the home page, `admin` for `/admin`), IP, path, query, referrer, browser (`userAgent`) and language (`Accept-Language`).
+- Counters in `data/stats.json`: total views, unique visitors and views today (UTC). Unique visitors are counted with a random browser cookie (`ccm_vid`, 1 year). Only home page views are counted.
+- The **Admin** tab of `/admin` shows the summary and the last 25 log lines.
+- The IP comes from `X-Forwarded-For` when a proxy sends it; otherwise it is the connection address. With Docker on Windows, the connection address is often the Docker gateway (for example `172.31.0.1`), not the real visitor IP. Put a reverse proxy in front that sends `X-Forwarded-For` if you need real IPs; the visitor counter still works with the cookie.
 
 ## Publish
 

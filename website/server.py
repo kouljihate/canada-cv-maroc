@@ -30,6 +30,10 @@ from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 BASE_DIR = os.path.dirname(os.path.abspath(__file__))
 STATIC_DIR = os.path.join(BASE_DIR, "static")
 DATA_PATH = os.environ.get("SITE_DATA_PATH") or os.path.join(BASE_DIR, "data", "site.json")
+DATA_DIR = os.path.dirname(DATA_PATH) or BASE_DIR
+VISITS_LOG = os.path.join(DATA_DIR, "visits.log")
+STATS_PATH = os.path.join(DATA_DIR, "stats.json")
+STATS_LOCK = threading.Lock()
 PORT = int(os.environ.get("PORT", "8080"))
 HOST = os.environ.get("HOST", "0.0.0.0")
 VERSION = os.environ.get("APP_VERSION", "dev")
@@ -268,8 +272,101 @@ def save_data(data):
     os.replace(tmp, DATA_PATH)
 
 
+def _read_stats():
+    try:
+        with open(STATS_PATH, "r", encoding="utf-8") as fh:
+            stats = json.load(fh)
+    except (OSError, ValueError):
+        stats = {}
+    if not isinstance(stats, dict):
+        stats = {}
+    stats.setdefault("totalViews", 0)
+    stats.setdefault("todayDate", "")
+    stats.setdefault("todayViews", 0)
+    stats.setdefault("seen", [])
+    return stats
+
+
+def _write_stats(stats):
+    os.makedirs(DATA_DIR, exist_ok=True)
+    tmp = STATS_PATH + ".tmp"
+    with open(tmp, "w", encoding="utf-8") as fh:
+        json.dump(stats, fh, ensure_ascii=False)
+    os.replace(tmp, STATS_PATH)
+
+
+def record_visit(data, ip, kind, path, query, referrer, user_agent, language, visitor=""):
+    """Append one line to visits.log (datetime UTC, IP, page, referrer, browser).
+    Home page views also update the counters in stats.json."""
+    today = time.strftime("%Y-%m-%d", time.gmtime())
+    entry = {
+        "at": time.strftime("%Y-%m-%dT%H:%M:%SZ", time.gmtime()),
+        "kind": kind,
+        "ip": ip,
+        "visitor": (visitor or "")[:32],
+        "path": path,
+        "query": query[:200],
+        "referrer": referrer[:300],
+        "userAgent": user_agent[:300],
+        "language": language[:80],
+    }
+    try:
+        os.makedirs(DATA_DIR, exist_ok=True)
+        with open(VISITS_LOG, "a", encoding="utf-8") as fh:
+            fh.write(json.dumps(entry, ensure_ascii=False) + "\n")
+    except OSError:
+        pass
+    if kind != "page":
+        return
+    # Unique visitors use the browser cookie id when it exists, else the IP.
+    digest = hashlib.sha256((data["security"]["secret"] + "|" + (visitor or ip)).encode("utf-8")).hexdigest()[:20]
+    with STATS_LOCK:
+        stats = _read_stats()
+        stats["totalViews"] += 1
+        if stats["todayDate"] != today:
+            stats["todayDate"] = today
+            stats["todayViews"] = 0
+        stats["todayViews"] += 1
+        if digest not in stats["seen"]:
+            stats["seen"].append(digest)
+        _write_stats(stats)
+
+
+def stats_summary():
+    with STATS_LOCK:
+        stats = _read_stats()
+    today = time.strftime("%Y-%m-%d", time.gmtime())
+    today_views = stats["todayViews"] if stats["todayDate"] == today else 0
+    return {
+        "totalViews": stats["totalViews"],
+        "uniqueVisitors": len(stats["seen"]),
+        "todayViews": today_views,
+    }
+
+
+def recent_visits(limit=25):
+    entries = []
+    try:
+        with open(VISITS_LOG, "r", encoding="utf-8") as fh:
+            lines = fh.readlines()[-limit:]
+    except OSError:
+        return entries
+    for line in lines:
+        try:
+            entries.append(json.loads(line))
+        except ValueError:
+            pass
+    entries.reverse()
+    return entries
+
+
 def public_site(data):
-    return {"version": VERSION, "settings": data["settings"], "offers": data["offers"]}
+    return {
+        "version": VERSION,
+        "settings": data["settings"],
+        "offers": data["offers"],
+        "visits": stats_summary(),
+    }
 
 
 def make_token(data, username):
@@ -355,7 +452,7 @@ class Handler(BaseHTTPRequestHandler):
         self.end_headers()
         self.wfile.write(body)
 
-    def send_file(self, path, cache=False):
+    def send_file(self, path, cache=False, headers=None):
         if not os.path.isfile(path):
             self.send_json({"error": "Not found"}, 404)
             return
@@ -380,6 +477,8 @@ class Handler(BaseHTTPRequestHandler):
         self.send_header("Content-Type", ctype)
         self.send_header("Content-Length", str(len(body)))
         self.send_header("Cache-Control", "public, max-age=2592000" if cache else "no-cache")
+        for key, value in (headers or []):
+            self.send_header(key, value)
         self.send_header("X-Content-Type-Options", "nosniff")
         self.send_header("X-Frame-Options", "SAMEORIGIN")
         self.send_header("Referrer-Policy", "strict-origin-when-cross-origin")
@@ -398,6 +497,25 @@ class Handler(BaseHTTPRequestHandler):
             return json.loads(raw.decode("utf-8"))
         except (ValueError, UnicodeDecodeError):
             return None
+
+    def client_ip(self):
+        forwarded = self.headers.get("X-Forwarded-For", "")
+        if forwarded:
+            return forwarded.split(",")[0].strip()[:64]
+        return (self.client_address[0] if self.client_address else "")[:64]
+
+    def visitor_cookie(self):
+        cookie = SimpleCookie()
+        try:
+            cookie.load(self.headers.get("Cookie", ""))
+        except Exception:
+            return ""
+        if "ccm_vid" not in cookie:
+            return ""
+        value = cookie["ccm_vid"].value
+        if 8 <= len(value) <= 32 and all(ch in "0123456789abcdef" for ch in value):
+            return value
+        return ""
 
     def cookie_user(self, data):
         cookie = SimpleCookie()
@@ -427,8 +545,36 @@ class Handler(BaseHTTPRequestHandler):
         if path == "/api/site":
             return self.send_json(public_site(data))
         if path == "/":
-            return self.send_file(os.path.join(BASE_DIR, "index.html"))
+            parsed = urllib.parse.urlparse(self.path)
+            visitor = self.visitor_cookie()
+            extra = []
+            if not visitor:
+                visitor = secrets.token_hex(8)
+                extra.append(("Set-Cookie", "ccm_vid=%s; Path=/; Max-Age=31536000; SameSite=Lax" % visitor))
+            record_visit(
+                data,
+                self.client_ip(),
+                "page",
+                "/",
+                parsed.query,
+                self.headers.get("Referer", ""),
+                self.headers.get("User-Agent", ""),
+                self.headers.get("Accept-Language", ""),
+                visitor=visitor,
+            )
+            return self.send_file(os.path.join(BASE_DIR, "index.html"), headers=extra)
         if path in ("/admin", "/admin.html"):
+            parsed = urllib.parse.urlparse(self.path)
+            record_visit(
+                data,
+                self.client_ip(),
+                "admin",
+                path,
+                parsed.query,
+                self.headers.get("Referer", ""),
+                self.headers.get("User-Agent", ""),
+                self.headers.get("Accept-Language", ""),
+            )
             return self.send_file(os.path.join(BASE_DIR, "admin.html"))
         if path.startswith("/static/"):
             rel = urllib.parse.unquote(path[len("/static/"):])
@@ -451,6 +597,7 @@ class Handler(BaseHTTPRequestHandler):
                     "offers": data["offers"],
                     "emails": data["emails"],
                     "smtpConfigured": smtp_config() is not None,
+                    "visits": {"summary": stats_summary(), "recent": recent_visits(25), "logFile": "data/visits.log"},
                 }
             )
         return self.send_json({"error": "Not found"}, 404)

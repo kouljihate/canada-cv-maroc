@@ -137,6 +137,11 @@
     var changed = false;
     var waChanged = false;
 
+    if (site.visits) {
+      var count = document.getElementById("visit-count");
+      if (count) count.textContent = String(site.visits.totalViews || 0);
+    }
+
     if (s.whatsappDigits && s.whatsappDigits !== CONFIG.whatsapp) { CONFIG.whatsapp = s.whatsappDigits; waChanged = true; }
     if (s.whatsappDisplay && s.whatsappDisplay !== CONFIG.whatsappDisplay) { CONFIG.whatsappDisplay = s.whatsappDisplay; waChanged = true; }
     if (s.prefilled && s.prefilled !== CONFIG.prefilled) { CONFIG.prefilled = s.prefilled; waChanged = true; }

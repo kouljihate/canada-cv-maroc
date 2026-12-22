@@ -3,6 +3,19 @@
 All notable changes to this project are documented here.
 Format based on Keep a Changelog. Versioning follows SemVer.
 
+## [1.10.0] — 2026-12-22
+
+### Added
+
+- Visitor counter on the website: the footer shows `Visits: N` (translated: Visites / الزيارات). The number comes from `/api/site` (`visits` object).
+- Visit log file `data/visits.log` in the website Docker volume (`/app/data/visits.log`). One JSON line per visit: `at` (UTC datetime), `kind` (`page` or `admin`), `ip`, `path`, `query`, `referrer`, `userAgent`, `language`.
+- Visit counters in `data/stats.json`: total views, unique visitors and views today (UTC). Unique visitors are counted by a random browser cookie (`ccm_vid`, 1 year); if the browser sends no cookie, a hash of the IP is used. Only home page views are counted; `/admin` opens go to the log without changing the counter.
+- Admin area: new **Visitors** card in the Admin tab (summary + last 25 visits: date, IP, page, referrer, browser) and three new rows in System info.
+
+### Changed
+
+- Version 1.10.0 in `VERSION`, `content.py`, `portal/config.py`, `portal/docker-compose.yml`, `website/package.json`, `website/docker-compose.yml`, `website/Dockerfile`, `index.html`/`admin.html` (`?v=1.10.0`, footer badge `v1.10.0`) and READMEs. Website image `canada-cv-maroc-website:1.10.0` rebuilt and running on port 8080; portal image `canada-cv-maroc-portal:1.10.0` built but not started.
+
 ## [1.9.0] — 2026-12-22
 
 ### Added

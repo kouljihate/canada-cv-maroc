@@ -6,7 +6,7 @@
   <meta name="robots" content="noindex, nofollow" />
   <title>Admin — Canada CV Maroc</title>
   <link rel="icon" href="static/img/favicon.svg" type="image/svg+xml" />
-  <link rel="stylesheet" href="static/style/output.css?v=1.9.0" />
+  <link rel="stylesheet" href="static/style/output.css?v=1.10.0" />
   <style>
     * { box-sizing: border-box; }
     body.adm-body {
@@ -239,6 +239,17 @@
           </form>
         </div>
         <div class="adm-card">
+          <h2>Visitors</h2>
+          <p id="adm-visits-summary" class="adm-muted"></p>
+          <div class="adm-table-wrap" style="margin-top:0.8rem;">
+            <table class="adm-table">
+              <thead><tr><th>Date (UTC)</th><th>IP</th><th>Page</th><th>Referrer</th><th>Browser</th></tr></thead>
+              <tbody id="adm-visits-list"></tbody>
+            </table>
+          </div>
+          <p class="adm-muted" style="margin-top:0.6rem;">Full log file: <code>data/visits.log</code> (one JSON line per visit: datetime UTC, IP, page, referrer, browser, language).</p>
+        </div>
+        <div class="adm-card">
           <h2>System</h2>
           <dl class="adm-info" id="sys-info"></dl>
         </div>
@@ -248,6 +259,6 @@
 
   <div id="toast" class="adm-toast" hidden></div>
 
-  <script src="static/js/admin.js?v=1.9.0"></script>
+  <script src="static/js/admin.js?v=1.10.0"></script>
 </body>
 </html>
