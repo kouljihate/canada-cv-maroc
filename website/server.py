@@ -364,10 +364,23 @@ def load_data():
         if not sec.get("secret"):
             sec["secret"] = secrets.token_hex(32)
             changed = True
-        if not sec.get("salt"):
+        env_user = os.environ.get("ADMIN_USERNAME", "admin").strip() or "admin"
+        env_password = os.environ.get("ADMIN_PASSWORD", "admin123")
+        # Repair stale credentials so admin/admin123 works even with old data.
+        stored_salt = sec.get("salt")
+        stored_user = sec.get("username")
+        stored_hash = sec.get("passwordHash")
+        needs_reset = (
+            not stored_salt
+            or not stored_hash
+            or not stored_user
+            or stored_user != env_user
+            or (isinstance(stored_salt, str) and stored_hash != hash_password(env_password, stored_salt))
+        )
+        if needs_reset:
             sec["salt"] = secrets.token_hex(16)
-            sec["username"] = os.environ.get("ADMIN_USERNAME", "admin").strip() or "admin"
-            sec["passwordHash"] = hash_password(os.environ.get("ADMIN_PASSWORD", "admin123"), sec["salt"])
+            sec["username"] = env_user
+            sec["passwordHash"] = hash_password(env_password, sec["salt"])
             changed = True
         if changed:
             save_data(data)

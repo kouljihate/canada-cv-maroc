@@ -4,7 +4,7 @@ FROM python:3.12-slim
 ENV PYTHONDONTWRITEBYTECODE=1 \
     PYTHONUNBUFFERED=1 \
     PORT=80 \
-    APP_VERSION=2.0.3 \
+    APP_VERSION=2.0.4 \
     SITE_DATA_PATH=/app/data/site.json
 
 WORKDIR /app

@@ -127,7 +127,7 @@
   function toast(message, ok) {
     var el = $("toast");
     el.textContent = message;
-    el.style.background = ok === false ? "#7F1D1D" : "#115E59";
+    el.style.background = ok === false ? "#7F1D1D" : "#C8102E";
     el.hidden = false;
     clearTimeout(toast._t);
     toast._t = setTimeout(function () { el.hidden = true; }, 3200);
@@ -511,11 +511,11 @@
     for (var g = 0; g <= 4; g++) {
       var val = step * g;
       var y = top + plotH - (val / max) * plotH;
-      parts.push('<line x1="' + left + '" y1="' + y + '" x2="' + (W - right) + '" y2="' + y + '" stroke="rgba(230,238,245,0.12)" stroke-width="1"/>');
-      parts.push('<text x="' + (left - 6) + '" y="' + (y + 3) + '" text-anchor="end" font-size="10" fill="rgba(230,238,245,0.6)">' + val + '</text>');
+      parts.push('<line x1="' + left + '" y1="' + y + '" x2="' + (W - right) + '" y2="' + y + '" stroke="rgba(61,51,46,0.12)" stroke-width="1"/>');
+      parts.push('<text x="' + (left - 6) + '" y="' + (y + 3) + '" text-anchor="end" font-size="10" fill="rgba(61,51,46,0.6)">' + val + '</text>');
     }
     var series = [
-      { key: "visits", label: t("a.stats.sVisits", "Visits"), color: "#2DD4BF" },
+      { key: "visits", label: t("a.stats.sVisits", "Visits"), color: "#C8102E" },
       { key: "requests", label: t("a.stats.sRequests", "Requests"), color: "#F59E0B" },
       { key: "emails", label: t("a.stats.sEmails", "Emails sent"), color: "#A78BFA" }
     ];
@@ -532,7 +532,7 @@
         parts.push('<rect x="' + x.toFixed(1) + '" y="' + (top + plotH - h).toFixed(1) + '" width="' + barW.toFixed(1) + '" height="' + h.toFixed(1) + '" rx="2" fill="' + s.color + '"><title>' + esc(d.date + " · " + s.label + ": " + val) + '</title></rect>');
       });
       var label = d.date.slice(8, 10) + "/" + d.date.slice(5, 7);
-      parts.push('<text x="' + (gx + groupW / 2).toFixed(1) + '" y="' + (H - 10) + '" text-anchor="middle" font-size="10" fill="rgba(230,238,245,0.65)">' + label + '</text>');
+      parts.push('<text x="' + (gx + groupW / 2).toFixed(1) + '" y="' + (H - 10) + '" text-anchor="middle" font-size="10" fill="rgba(61,51,46,0.65)">' + label + '</text>');
     });
     return '<svg viewBox="0 0 ' + W + ' ' + H + '" role="img" aria-label="' + esc(t("a.stats.title", "Activity statistics")) + '">' + parts.join("") + '</svg>';
   }

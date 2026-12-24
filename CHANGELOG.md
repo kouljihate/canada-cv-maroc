@@ -3,6 +3,20 @@
 All notable changes to this project are documented here.
 Format based on Keep a Changelog. Versioning follows SemVer.
 
+## [2.1.2] — 2026-12-24
+
+### Changed
+
+- Streamlit admin login now repairs stale credentials so admin/admin123 works even when a stored site document holds an old password hash.
+- Docker website admin login applies the same repair.
+
+## [2.0.4] — 2026-12-24
+
+### Changed
+
+- Admin page theme switched to the light maple theme (same as home page).
+- Website version 2.0.4 in render.yaml, website/package.json, website/docker-compose.yml, website/Dockerfile, website/index.html, website/admin.html and website/README.md.
+
 ## [2.1.1] — 2026-12-24
 
 ### Added

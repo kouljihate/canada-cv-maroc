@@ -27,7 +27,7 @@ from pymongo import MongoClient
 # --------------------------------------------------------------------------- #
 # Configuration
 # --------------------------------------------------------------------------- #
-APP_VERSION = os.environ.get("APP_VERSION", "2.1.1")
+APP_VERSION = os.environ.get("APP_VERSION", "2.1.2")
 
 DEFAULT_DATA = {
     "settings": {
@@ -223,11 +223,21 @@ def ensure_security(data):
     sec = data.get("security", {})
     if not isinstance(sec, dict):
         sec = {}
-    if "salt" not in sec or "passwordHash" not in sec or "username" not in sec:
+    # Seed or repair the admin credentials so admin/admin123 works even when
+    # a stale site document (MongoDB or local file) stores an old password.
+    stored_user = sec.get("username")
+    stored_hash = sec.get("passwordHash")
+    stored_salt = sec.get("salt")
+    needs_reset = (
+        not stored_salt
+        or not stored_hash
+        or not stored_user
+        or stored_user != ADMIN_USERNAME
+        or (isinstance(stored_salt, str) and stored_hash != hash_password(ADMIN_PASSWORD, stored_salt))
+    )
+    if needs_reset:
         salt = secrets.token_hex(16)
-        # default password from env/secrets
-        pw = ADMIN_PASSWORD
-        sec = {"username": ADMIN_USERNAME, "salt": salt, "passwordHash": hash_password(pw, salt)}
+        sec = {"username": ADMIN_USERNAME, "salt": salt, "passwordHash": hash_password(ADMIN_PASSWORD, salt)}
         data["security"] = sec
         save_site(data)
     return sec
