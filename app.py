@@ -27,7 +27,7 @@ from pymongo import MongoClient
 # --------------------------------------------------------------------------- #
 # Configuration
 # --------------------------------------------------------------------------- #
-APP_VERSION = os.environ.get("APP_VERSION", "2.1.0")
+APP_VERSION = os.environ.get("APP_VERSION", "2.1.1")
 
 DEFAULT_DATA = {
     "settings": {
@@ -267,6 +267,29 @@ T = {
               "ar-en": "الهاتف / Phone", "ar-fr": "الهاتف / Téléphone"},
     "cv": {"ar": "السيرة الذاتية (PDF/DOC/DOCX)", "fr": "CV (PDF/DOC/DOCX)", "en": "CV (PDF/DOC/DOCX)",
             "ar-en": "السيرة الذاتية (CV) PDF/DOC/DOCX", "ar-fr": "السيرة الذاتية (CV) PDF/DOC/DOCX"},
+    "way_cv": {"ar": "لدي سيرة ذاتية عادية", "fr": "J'ai un CV normal", "en": "I have a regular CV",
+               "ar-en": "لدي سيرة ذاتية عادية / Regular CV", "ar-fr": "لدي سيرة ذاتية عادية / CV normal"},
+    "way_ats": {"ar": "أملأ حقول ATS", "fr": "Je remplis les champs ATS", "en": "I fill the ATS fields",
+                "ar-en": "أملأ حقول ATS / Fill ATS fields", "ar-fr": "أملأ حقول ATS / Remplir les champs ATS"},
+    "way_hint": {"ar": "اختر خياراً واحداً أو كليهما. خيار واحد على الأقل مطلوب.", "fr": "Choisissez une option ou les deux. Au moins une est obligatoire.",
+                 "en": "Choose one option or both. At least one is required.",
+                 "ar-en": "اختر خياراً واحداً أو كليهما / Choose one or both", "ar-fr": "اختر خياراً واحداً أو كليهما / Choisissez une ou les deux"},
+    "need_way": {"ar": "اختر خياراً واحداً على الأقل: أضف سيرتك الذاتية أو املأ حقول ATS.", "fr": "Choisissez au moins une option : ajoutez votre CV ou remplissez les champs ATS.",
+                 "en": "Choose at least one option: a CV file or the ATS fields.",
+                 "ar-en": "اختر خياراً واحداً على الأقل / Choose at least one option", "ar-fr": "اختر خياراً واحداً على الأقل / Choisissez au moins une option"},
+    "need_ats": {"ar": "املأ حقول ATS: الوظيفة، التكوين، الخبرة والمهارات.", "fr": "Remplissez les champs ATS : poste, formation, expérience et compétences.",
+                 "en": "Fill the ATS fields: job, education, experience and skills.",
+                 "ar-en": "املأ حقول ATS / Fill the ATS fields", "ar-fr": "املأ حقول ATS / Remplissez les champs ATS"},
+    "ats_job": {"ar": "الوظيفة المستهدفة", "fr": "Poste visé", "en": "Target job",
+                "ar-en": "الوظيفة المستهدفة / Target job", "ar-fr": "الوظيفة المستهدفة / Poste visé"},
+    "ats_education": {"ar": "التكوين / الشهادة", "fr": "Formation / diplôme", "en": "Education / diploma",
+                      "ar-en": "التكوين / Education", "ar-fr": "التكوين / Formation"},
+    "ats_experience": {"ar": "الخبرة (السنوات والمناصب)", "fr": "Expérience (années et postes)", "en": "Experience (years and jobs)",
+                       "ar-en": "الخبرة / Experience", "ar-fr": "الخبرة / Expérience"},
+    "ats_skills": {"ar": "المهارات / الكلمات المفتاحية", "fr": "Compétences / mots-clés", "en": "Skills / keywords",
+                   "ar-en": "المهارات / Skills", "ar-fr": "المهارات / Compétences"},
+    "ats_languages": {"ar": "اللغات", "fr": "Langues", "en": "Languages",
+                      "ar-en": "اللغات / Languages", "ar-fr": "اللغات / Langues"},
     "submit": {"ar": "إرسال الطلب", "fr": "Envoyer la demande", "en": "Send request",
                "ar-en": "إرسال / Send", "ar-fr": "إرسال / Envoyer"},
     "admin": {"ar": "الإدارة", "fr": "Administration", "en": "Admin",
@@ -429,18 +452,36 @@ if page == t("home", lang):
     st.divider()
     # Request form
     st.subheader(t("request_title", lang))
+    use_cv = st.checkbox(t("way_cv", lang), key="req_use_cv")
+    use_ats = st.checkbox(t("way_ats", lang), key="req_use_ats")
+    st.caption(t("way_hint", lang))
     with st.form("request_form"):
         name = st.text_input(t("name", lang))
         email = st.text_input(t("email", lang))
         phone = st.text_input(t("phone", lang))
-        cv_file = st.file_uploader(t("cv", lang), type=["pdf", "doc", "docx"])
-        submitted = st.form_submit_button(t("submit", lang))
+        cv_file = None
+        ats = {}
+        if use_cv:
+            cv_file = st.file_uploader(t("cv", lang), type=["pdf", "doc", "docx"])
+        if use_ats:
+            ats = {
+                "jobTitle": st.text_input(t("ats_job", lang)).strip(),
+                "education": st.text_input(t("ats_education", lang)).strip(),
+                "experience": st.text_input(t("ats_experience", lang)).strip(),
+                "skills": st.text_input(t("ats_skills", lang)).strip(),
+                "languages": st.text_input(t("ats_languages", lang)).strip(),
+            }
+        submitted = st.form_submit_button(t("submit", lang), disabled=not (use_cv or use_ats))
         if submitted:
             if len(name.strip()) < 2:
                 st.error("Write your full name.")
             elif not EMAIL_RE.match(email.strip().lower()):
                 st.error("Write a valid email address.")
-            elif cv_file is None:
+            elif not use_cv and not use_ats:
+                st.error(t("need_way", lang))
+            elif use_ats and (not ats.get("jobTitle") or not ats.get("education") or not ats.get("experience") or not ats.get("skills")):
+                st.error(t("need_ats", lang))
+            elif use_cv and cv_file is None:
                 st.error("Upload your CV file.")
             else:
                 digits = "".join(ch for ch in phone if ch.isdigit())
@@ -452,10 +493,14 @@ if page == t("home", lang):
                         st.error("The database is not available. Try again later.")
                     else:
                         import base64 as _b64
-                        data_bytes = cv_file.read()
-                        if len(data_bytes) > CV_MAX_BYTES:
-                            st.error("The CV file is too big (4 MB maximum).")
-                        else:
+                        build_ok = True
+                        data_bytes = None
+                        if use_cv:
+                            data_bytes = cv_file.read()
+                            if len(data_bytes) > CV_MAX_BYTES:
+                                st.error("The CV file is too big (4 MB maximum).")
+                                build_ok = False
+                        if build_ok:
                             doc = {
                                 "createdAt": now_iso(),
                                 "name": name.strip(),
@@ -464,14 +509,17 @@ if page == t("home", lang):
                                 "language": lang,
                                 "ip": st.context.ip_address,
                                 "userAgent": "",
-                                "cv": {
+                            }
+                            if use_cv:
+                                doc["cv"] = {
                                     "filename": cv_file.name,
                                     "contentType": cv_file.type or "application/octet-stream",
                                     "size": len(data_bytes),
                                     "sha256": hashlib.sha256(data_bytes).hexdigest(),
                                     "data": _b64.b64encode(data_bytes).decode("ascii"),
-                                },
-                            }
+                                }
+                            if use_ats:
+                                doc["ats"] = ats
                             try:
                                 res = col.insert_one(doc)
                                 st.success("Request sent. We will contact you on WhatsApp.")
@@ -671,14 +719,22 @@ else:
                 st.write("Phone: %s" % r.get("phone", ""))
                 st.write("Language: %s" % r.get("language", ""))
                 cv = r.get("cv", {})
-                st.write("CV: %s (%d bytes)" % (cv.get("filename", ""), cv.get("size", 0)))
-                if cv.get("data"):
-                    try:
-                        b = base64.b64decode(cv["data"])
-                        st.download_button("Download CV", data=b, file_name=cv.get("filename", "cv.pdf"),
-                                           mime=cv.get("contentType", "application/octet-stream"), key="dl_%s" % str(r.get("_id")))
-                    except Exception:
-                        pass
+                if cv:
+                    st.write("CV: %s (%d bytes)" % (cv.get("filename", ""), cv.get("size", 0)))
+                    if cv.get("data"):
+                        try:
+                            b = base64.b64decode(cv["data"])
+                            st.download_button("Download CV", data=b, file_name=cv.get("filename", "cv.pdf"),
+                                               mime=cv.get("contentType", "application/octet-stream"), key="dl_%s" % str(r.get("_id")))
+                        except Exception:
+                            pass
+                ats = r.get("ats", {})
+                if ats:
+                    st.write("Target job: %s" % ats.get("jobTitle", ""))
+                    st.write("Education: %s" % ats.get("education", ""))
+                    st.write("Experience: %s" % ats.get("experience", ""))
+                    st.write("Skills: %s" % ats.get("skills", ""))
+                    st.write("Languages: %s" % ats.get("languages", ""))
                 if st.button("Delete", key="del_%s" % str(r.get("_id"))):
                     col = mongo_collection(MONGO_COLLECTION)
                     if col is not None:

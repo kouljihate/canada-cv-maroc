@@ -260,8 +260,29 @@ def reset_mongo_client():
             _MONGO_CLIENT = None
 
 
+def parse_ats(body):
+    """Check the optional ATS fields. Returns (ats dict or None, error message)."""
+    raw = body.get("ats")
+    if raw is None:
+        return None, None
+    if not isinstance(raw, dict):
+        return None, "Invalid ATS fields."
+    ats = {
+        "jobTitle": clean_text(raw.get("jobTitle"), 160).strip(),
+        "education": clean_text(raw.get("education"), 600).strip(),
+        "experience": clean_text(raw.get("experience"), 1000).strip(),
+        "skills": clean_text(raw.get("skills"), 1000).strip(),
+        "languages": clean_text(raw.get("languages"), 300).strip(),
+    }
+    if not ats["jobTitle"] or not ats["education"] or not ats["experience"] or not ats["skills"]:
+        return None, "Fill the ATS fields: job, education, experience and skills."
+    return ats, None
+
+
 def parse_request(body):
-    """Check the request form fields. Returns (document, error message)."""
+    """Check the request form fields. Returns (document, error message).
+    At least one option is required: a CV file or the ATS fields (or both).
+    """
     if not isinstance(body, dict):
         return None, "Invalid request."
     name = clean_text(body.get("name"), 120).strip()
@@ -274,36 +295,47 @@ def parse_request(body):
     digits = "".join(ch for ch in phone if ch.isdigit())
     if len(digits) < 6 or len(digits) > 20 or any(ch not in "+0123456789 -()" for ch in phone):
         return None, "Write a valid phone number."
+
+    doc = {"createdAt": now_iso(), "name": name, "email": email, "phone": phone}
+
+    # Option 1: a regular CV file.
     filename = clean_text(body.get("cvName"), 200).strip().replace("\\", "/").split("/")[-1][:200]
-    if not filename.lower().endswith(CV_EXTENSIONS):
-        return None, "Upload your CV as PDF, DOC or DOCX."
     raw_b64 = body.get("cvData")
-    if not isinstance(raw_b64, str) or not raw_b64:
-        return None, "Upload your CV file."
-    if raw_b64.startswith("data:") and "," in raw_b64:
-        raw_b64 = raw_b64.split(",", 1)[1]
-    try:
-        cv_bytes = base64.b64decode(raw_b64, validate=True)
-    except ValueError:
-        return None, "The CV file could not be read."
-    if not cv_bytes:
-        return None, "The CV file is empty."
-    if len(cv_bytes) > CV_MAX_BYTES:
-        return None, "The CV file is too big (4 MB maximum)."
-    contentType = clean_text(body.get("cvType"), 100).strip() or mimetypes.guess_type(filename)[0] or "application/octet-stream"
-    doc = {
-        "createdAt": now_iso(),
-        "name": name,
-        "email": email,
-        "phone": phone,
-        "cv": {
+    has_cv = bool(filename) or (isinstance(raw_b64, str) and bool(raw_b64))
+    if has_cv:
+        if not filename.lower().endswith(CV_EXTENSIONS):
+            return None, "Upload your CV as PDF, DOC or DOCX."
+        if not isinstance(raw_b64, str) or not raw_b64:
+            return None, "Upload your CV file."
+        if raw_b64.startswith("data:") and "," in raw_b64:
+            raw_b64 = raw_b64.split(",", 1)[1]
+        try:
+            cv_bytes = base64.b64decode(raw_b64, validate=True)
+        except ValueError:
+            return None, "The CV file could not be read."
+        if not cv_bytes:
+            return None, "The CV file is empty."
+        if len(cv_bytes) > CV_MAX_BYTES:
+            return None, "The CV file is too big (4 MB maximum)."
+        contentType = clean_text(body.get("cvType"), 100).strip() or mimetypes.guess_type(filename)[0] or "application/octet-stream"
+        doc["cv"] = {
             "filename": filename,
             "contentType": contentType,
             "size": len(cv_bytes),
             "sha256": hashlib.sha256(cv_bytes).hexdigest(),
             "data": cv_bytes,
-        },
-    }
+        }
+
+    # Option 2: the ATS fields.
+    ats, error = parse_ats(body)
+    if error:
+        return None, error
+    if ats:
+        doc["ats"] = ats
+
+    if not has_cv and not ats:
+        return None, "Choose one or both: a CV file or the ATS fields."
+
     return doc, None
 
 

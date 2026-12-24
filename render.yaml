@@ -10,7 +10,7 @@ services:
     healthCheckPath: /health
     envVars:
       - key: APP_VERSION
-        value: "2.0.2"
+        value: "2.0.3"
       - key: SITE_DATA_PATH
         value: /app/data/site.json
       - key: ADMIN_USERNAME

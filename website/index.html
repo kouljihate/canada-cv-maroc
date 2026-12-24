@@ -9,7 +9,7 @@
   <link rel="icon" href="static/img/favicon.svg" type="image/svg+xml" />
   <link rel="preload" href="static/fonts/comfortaa-latin-400-normal.woff2" as="font" type="font/woff2" crossorigin />
   <link rel="preload" href="static/fonts/VIPRawy-Regular.ttf" as="font" type="font/ttf" crossorigin />
-  <link rel="stylesheet" href="static/style/output.css?v=2.0.2" />
+  <link rel="stylesheet" href="static/style/output.css?v=2.0.3" />
 </head>
 <body class="antialiased">
 
@@ -137,13 +137,54 @@
               <span data-i18n="req.phone">Phone (WhatsApp)</span>
               <input id="req-phone" name="phone" type="tel" required maxlength="40" autocomplete="tel" placeholder="+212 6 00 00 00 00" />
             </label>
-            <label class="req-field">
-              <span data-i18n="req.cv">Your CV (PDF, DOC or DOCX, max 4 MB)</span>
-              <input id="req-cv" name="cv" type="file" required accept=".pdf,.doc,.docx,application/pdf,application/msword,application/vnd.openxmlformats-officedocument.wordprocessingml.document" />
+          </div>
+
+          <div class="req-ways" role="group" aria-label="CV option">
+            <label class="req-way">
+              <input id="req-opt-cv" type="checkbox" />
+              <span data-i18n="req.wayCv">I have a regular CV</span>
+            </label>
+            <label class="req-way">
+              <input id="req-opt-ats" type="checkbox" />
+              <span data-i18n="req.wayAts">I fill the ATS fields</span>
             </label>
           </div>
+          <p class="req-hint" data-i18n="req.wayHint">Choose one or both. At least one is required.</p>
+
+          <div id="req-cv-panel" class="req-panel" hidden>
+            <label class="req-field">
+              <span data-i18n="req.cv">Your CV (PDF, DOC or DOCX, max 4 MB)</span>
+              <input id="req-cv" name="cv" type="file" accept=".pdf,.doc,.docx,application/pdf,application/msword,application/vnd.openxmlformats-officedocument.wordprocessingml.document" />
+            </label>
+          </div>
+
+          <div id="req-ats-panel" class="req-panel" hidden>
+            <div class="req-grid">
+              <label class="req-field">
+                <span data-i18n="req.atsJob">Target job</span>
+                <input id="req-ats-job" name="atsJob" type="text" maxlength="160" placeholder="Example: Construction electrician" data-i18n-placeholder="req.atsJobPh" />
+              </label>
+              <label class="req-field">
+                <span data-i18n="req.atsEducation">Education / diploma</span>
+                <input id="req-ats-education" name="atsEducation" type="text" maxlength="300" placeholder="Example: Electricity technician diploma" data-i18n-placeholder="req.atsEducationPh" />
+              </label>
+              <label class="req-field">
+                <span data-i18n="req.atsExperience">Experience (years and jobs)</span>
+                <input id="req-ats-experience" name="atsExperience" type="text" maxlength="500" placeholder="Example: 3 years, electrician on 12 sites" data-i18n-placeholder="req.atsExperiencePh" />
+              </label>
+              <label class="req-field">
+                <span data-i18n="req.atsSkills">Skills / keywords</span>
+                <input id="req-ats-skills" name="atsSkills" type="text" maxlength="500" placeholder="Example: wiring, plans, safety" data-i18n-placeholder="req.atsSkillsPh" />
+              </label>
+              <label class="req-field">
+                <span data-i18n="req.atsLanguages">Languages</span>
+                <input id="req-ats-languages" name="atsLanguages" type="text" maxlength="200" placeholder="Example: Arabic, French, English" data-i18n-placeholder="req.atsLanguagesPh" />
+              </label>
+            </div>
+          </div>
+
           <div class="req-actions">
-            <button id="req-submit" class="btn-grad req-btn" type="submit"><span data-i18n="req.btn">Send request</span></button>
+            <button id="req-submit" class="btn-grad req-btn" type="submit" disabled><span data-i18n="req.btn">Send request</span></button>
           </div>
           <p id="req-msg" class="req-msg" hidden></p>
           <p class="section-foot req-note" data-i18n="req.note">No visa, work contract or job promise. We send your CV to 200 companies and increase your chances.</p>
@@ -447,13 +488,13 @@
           <span id="visits-badge" class="version-badge">
             <span data-i18n="footer.visits">Visits</span>: <strong id="visit-count">0</strong>
           </span>
-          <span class="version-badge" translate="no">v2.0.2</span>
+          <span class="version-badge" translate="no">v2.0.3</span>
         </div>
       </div>
     </div>
   </footer>
 
-  <script src="static/js/i18n.js?v=2.0.2"></script>
-  <script src="static/js/app.js?v=2.0.2"></script>
+  <script src="static/js/i18n.js?v=2.0.3"></script>
+  <script src="static/js/app.js?v=2.0.3"></script>
 </body>
 </html>

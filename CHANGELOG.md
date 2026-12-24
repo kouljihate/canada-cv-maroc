@@ -3,6 +3,20 @@
 All notable changes to this project are documented here.
 Format based on Keep a Changelog. Versioning follows SemVer.
 
+## [2.1.1] — 2026-12-24
+
+### Added
+
+- Request form: two ways to send a request — a regular CV file and/or the ATS fields (target job, education, experience, skills, languages). At least one option is required.
+- The Send request button is disabled until at least one option is selected.
+- Server and Streamlit app accept a CV only, ATS fields only, or both; the admin Requests view shows the ATS fields.
+- French and Arabic texts for the new form labels and messages.
+
+### Changed
+
+- Version 2.1.1 in `VERSION`, `app.py` and `.streamlit/secrets.toml.example`.
+- Website version 2.0.3 in `render.yaml`, `website/package.json`, `website/docker-compose.yml`, `website/Dockerfile`, `website/index.html`, `website/admin.html` (`?v=2.0.3`, footer badge `v2.0.3`) and `website/README.md`.
+
 ## [2.1.0] — 2026-12-22
 
 ### Added

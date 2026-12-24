@@ -141,14 +141,17 @@
     });
   }
 
-  // Request form: Full name, Email, Phone, CV file. Posted to /api/requests (MongoDB).
+  // Request form: Full name, Email, Phone. Two ways: a regular CV file and/or ATS fields.
+  // At least one way is required. Posted to /api/requests (MongoDB).
   var REQUEST_EN = {
     "req.btn": "Send request",
     "req.needName": "Write your full name.",
     "req.needEmail": "Write a valid email address.",
     "req.needPhone": "Write a valid phone number.",
+    "req.needWay": "Choose at least one option: a CV file or the ATS fields.",
     "req.needCv": "Upload your CV as PDF, DOC or DOCX.",
     "req.cvTooBig": "Your CV file is too big. Maximum 4 MB.",
+    "req.needAts": "Fill the ATS fields: job, education, experience and skills.",
     "req.sending": "Sending...",
     "req.fail": "We could not send your request. Check your connection and try again.",
     "req.ok": "Thank you. We received your request. We will contact you soon.",
@@ -161,6 +164,10 @@
     var msg = document.getElementById("req-msg");
     var btn = document.getElementById("req-submit");
     var fileInput = document.getElementById("req-cv");
+    var optCv = document.getElementById("req-opt-cv");
+    var optAts = document.getElementById("req-opt-ats");
+    var cvPanel = document.getElementById("req-cv-panel");
+    var atsPanel = document.getElementById("req-ats-panel");
 
     function t(key) {
       var primary = String(html.dataset.lang || "en").split("-")[0];
@@ -177,6 +184,14 @@
       msg.hidden = false;
     }
 
+    function refresh() {
+      var useCv = !!(optCv && optCv.checked);
+      var useAts = !!(optAts && optAts.checked);
+      if (cvPanel) cvPanel.hidden = !useCv;
+      if (atsPanel) atsPanel.hidden = !useAts;
+      if (btn) btn.disabled = !(useCv || useAts);
+    }
+
     function readBase64(file) {
       return new Promise(function (resolve, reject) {
         var reader = new FileReader();
@@ -189,8 +204,14 @@
       });
     }
 
+    if (optCv) optCv.addEventListener("change", refresh);
+    if (optAts) optAts.addEventListener("change", refresh);
+    refresh();
+
     form.addEventListener("submit", function (event) {
       event.preventDefault();
+      var useCv = !!(optCv && optCv.checked);
+      var useAts = !!(optAts && optAts.checked);
       var name = (document.getElementById("req-name").value || "").trim();
       var email = (document.getElementById("req-email").value || "").trim();
       var phone = (document.getElementById("req-phone").value || "").trim();
@@ -200,25 +221,46 @@
       if (!/^[^@\s]+@[^@\s]+\.[A-Za-z]{2,}$/.test(email)) { show(t("req.needEmail"), "err"); return; }
       var digits = phone.replace(/\D/g, "");
       if (digits.length < 6 || digits.length > 20) { show(t("req.needPhone"), "err"); return; }
-      if (!file || !/\.(pdf|doc|docx)$/i.test(file.name || "")) { show(t("req.needCv"), "err"); return; }
-      if (file.size > REQUEST_MAX_BYTES) { show(t("req.cvTooBig"), "err"); return; }
+      if (!useCv && !useAts) { show(t("req.needWay"), "err"); refresh(); return; }
+      if (useCv) {
+        if (!file || !/\.(pdf|doc|docx)$/i.test(file.name || "")) { show(t("req.needCv"), "err"); return; }
+        if (file.size > REQUEST_MAX_BYTES) { show(t("req.cvTooBig"), "err"); return; }
+      }
+      var ats = null;
+      if (useAts) {
+        ats = {
+          jobTitle: ((document.getElementById("req-ats-job") || {}).value || "").trim(),
+          education: ((document.getElementById("req-ats-education") || {}).value || "").trim(),
+          experience: ((document.getElementById("req-ats-experience") || {}).value || "").trim(),
+          skills: ((document.getElementById("req-ats-skills") || {}).value || "").trim(),
+          languages: ((document.getElementById("req-ats-languages") || {}).value || "").trim(),
+        };
+        if (!ats.jobTitle || !ats.education || !ats.experience || !ats.skills) {
+          show(t("req.needAts"), "err"); return;
+        }
+      }
 
       if (btn) btn.disabled = true;
       show(t("req.sending"), "info");
-      readBase64(file)
+      var readFile = useCv ? readBase64(file) : Promise.resolve("");
+      readFile
         .then(function (b64) {
+          var payload = {
+            name: name,
+            email: email,
+            phone: phone,
+            language: html.dataset.lang || "en",
+          };
+          if (useCv) {
+            payload.cvName = file.name;
+            payload.cvType = file.type || "";
+            payload.cvData = b64;
+          }
+          if (useAts) payload.ats = ats;
           return fetch("/api/requests", {
             method: "POST",
             headers: { "Content-Type": "application/json" },
-            body: JSON.stringify({
-              name: name,
-              email: email,
-              phone: phone,
-              cvName: file.name,
-              cvType: file.type || "",
-              cvData: b64,
-              language: html.dataset.lang || "en",
-            }),
+            body: JSON.stringify(payload),
           });
         })
         .then(function (res) {
@@ -238,7 +280,7 @@
           show(t("req.fail"), "err");
         })
         .then(function () {
-          if (btn) btn.disabled = false;
+          refresh();
         });
     });
   }

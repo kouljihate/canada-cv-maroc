@@ -608,6 +608,19 @@ body {
 .req-msg.is-err { color: #9F0C24; background: rgba(200, 16, 46, 0.08); }
 .req-msg.is-info { color: #9F0C24; background: rgba(242, 193, 78, 0.2); }
 .req-note { margin-top: 1rem; }
+.req-ways { display: flex; flex-wrap: wrap; gap: 0.75rem; margin-top: 1.2rem; }
+.req-way {
+  display: flex; align-items: center; gap: 0.55rem;
+  padding: 0.65rem 1rem; border-radius: 0.95rem;
+  border: 1.5px solid rgba(200, 16, 46, 0.18);
+  background: #FFFFFF; font-size: 0.9rem; font-weight: 600;
+  color: #3D332E; cursor: pointer;
+}
+.req-way input { width: 1.05rem; height: 1.05rem; accent-color: #C8102E; cursor: pointer; }
+.req-way:has(input:checked) { border-color: #C8102E; box-shadow: 0 0 0 3px rgba(200, 16, 46, 0.1); }
+.req-hint { margin: 0.5rem 0 0; font-size: 0.8rem; color: rgba(61, 51, 46, 0.65); }
+.req-panel { margin-top: 1rem; }
+.req-panel[hidden] { display: none; }
 
 /* Footer */
 .site-footer {
